@@ -225,6 +225,10 @@ Where it is weakest: liquid loading in gas wells, and telling scale from paraffi
 
 A live investigation takes about 1.5 minutes and costs a few cents (the 20 held-back cases used 947,340 tokens in about 29 minutes). Repeats come from the cache at no cost.
 
+## What next
+
+What I would do with another week, and what I chose not to build, is in [`docs/Next_week_and_not_built.md`](docs/Next_week_and_not_built.md).
+
 ## Assumptions
 
 - **Units.** Oil and gas are compared in barrels of oil equivalent: oil barrels + gas Mcf ÷ 6. Water is not counted.
@@ -249,6 +253,23 @@ A live investigation takes about 1.5 minutes and costs a few cents (the 20 held-
 | `datagen/` | The synthetic data generator |
 | `evaluation/` | Scoring against the answer keys, the shortcuts, the reports |
 | `tests/` | 162 tests (offline) and 3 live tests (`RUN_LIVE=1`) |
+| `docs/` | The guides and diagrams listed below |
 | `config.yaml` | Every threshold and setting |
 | `data/`, `ground_truth/` | Built by `python -m datagen.generate` |
 | `outputs/`, `cache/` | Saved briefs, traces, evaluation reports and cached model answers |
+
+## Documents
+
+All in the `docs/` folder. GitHub draws the Mermaid diagrams as pictures.
+
+| Document | What it explains |
+|---|---|
+| [System explanation](docs/System_explanation.md) | The whole process step by step, following well W-112 through every stage, plus the app's four tabs. **Start here** |
+| [Architecture](docs/ARCHITECTURE.md) | The whole process as one top-to-bottom diagram, with each of the 12 stages in its own box (also as `architecture.mmd` and `architecture.png`) |
+| [Project structure](docs/PROJECT_STRUCTURE.md) | The folders and files as a top-to-bottom tree (also as `project_structure.mmd` and `project_structure.png`) |
+| [Project files explanation](docs/Project_files_explanation.md) | Every folder and file: what it does and why it is there |
+| [Data and outputs](docs/Data_and_outputs.md) | Every file the analysis reads or writes, with real example rows: the 9 tables, answer keys, settings, cache, brief, trace and evaluation files |
+| [Causes explanation](docs/Causes_explanation.md) | The 21 causes in plain words: which wells, what they look like in the data, the field check, and the pairs that are easy to confuse |
+| [Evaluation explanation](docs/Evaluation_explanation.md) | The test scenarios, the practice and held-back sets, how each answer is scored, every result, the misses, and the Evaluation tab |
+| [Glossary](docs/Glossary.md) | One-line meanings for the oilfield, production, system, evaluation and tool terms |
+| [Next week and not built](docs/Next_week_and_not_built.md) | What I would do with another week, and what I chose not to build |
