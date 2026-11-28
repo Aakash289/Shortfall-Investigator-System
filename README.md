@@ -18,13 +18,19 @@ The main idea of the design: **code makes every decision, and the AI models only
 
 ## Features
 
-- **Morning list.** Labels every well Shortfall, Watch or Noise for any production day, against each well's own normal day to day "wobble".
+- **Morning list.** Labels every well for any production day, against each well's own normal day to day "wobble":
+    - **Shortfall:** more than 10% below forecast, more than twice its normal wobble, and more than 20 boe a day lost.
+    - **Watch:** a smaller gap, but below forecast 5 days in a row or drifting down over the last 14 days.
+    - **Noise:** below forecast, but within the well's normal day to day wobble.
 - **12-stage investigation.** Intake, reality check, scoping, context, note reading, candidate causes, evidence, contradictions, scoring, confidence, brief and validation.
 - **More than one cause.** The lost volume is split between causes: measured causes (an outage's hours, a choke cut) get their measured share first, and anything no cause explains is reported as unexplained rather than forced onto a cause.
 - **Real or paper loss.** Spots losses that exist only on paper: a stale forecast, a wrong allocation split at a battery, or a faulty meter.
 - **Shared or single-well.** Checks whether the well's feeder, battery, gathering line or field dropped together, and adds up the whole group's loss when it did.
 - **Contradictions.** Finds records that cannot both be true, such as a "back on" note against a meter showing 0 hours run, and decides which to trust with five written rules.
-- **Honest confidence.** High, Medium or Low from a code checklist, with what would raise it. When the evidence is thin, it says so and gives a best lead instead of a guess.
+- **Honest confidence.** A six-point checklist run by code (strong score, two kinds of source, timing fits, nothing disputed, clear lead, loss accounted for), with what would raise it:
+    - **High:** all six checks pass; the engineer can act on it.
+    - **Medium:** one check fails; probably right, but worth the suggested field check first.
+    - **Low:** two or more checks fail, or no cause was strong enough to keep; treat it as a lead and confirm in the field. It gives a best lead instead of a guess.
 - **Second look.** When confidence comes back Low, it looks again over 30 days of records, once.
 - **Engineer review.** Optionally pauses for the engineer to approve, approve with a correction, or reject the brief before it is saved.
 - **Full trace.** Every stage's output, every model call (model, prompt version, tokens, seconds, cost) and every check, saved as JSON next to the brief.
@@ -223,7 +229,7 @@ Across both sets, accuracy falls as confidence falls: High 100%, Medium 80%, Low
 
 Where it is weakest: liquid loading in gas wells, and telling scale from paraffin (both build up slowly and look alike). Those misses mostly came with Low confidence.
 
-A live investigation takes about 1.5 minutes and costs a few cents (the 20 held-back cases used 947,340 tokens in about 29 minutes). Repeats come from the cache at no cost.
+A live investigation takes about 1.5 minutes and costs a few cents. Repeats come from the cache at no cost.
 
 ## What next
 
@@ -238,8 +244,6 @@ What I would do with another week, and what I chose not to build, is in [`docs/N
 - **Causes.** The 21 causes in `catalog/causes.yaml` cover what this field can suffer. A cause outside the catalogue would show up as unexplained loss, not as a wrong cause.
 - **Groups.** A group counts as shared when at least half of it dropped more than 10% together, or when an event is aimed at it and at least 3 wells dropped hard.
 - **Scoring.** Strong evidence is 3 points, moderate 2, weak 1; a cause is kept at 4 or more. High confidence needs at least 8 points from at least two kinds of source.
-- **Trust rules.** A measured value beats a crew note; a measured value beats an allocated number; a well test under 30 days old beats allocation; a later note beats an earlier one; a note beats an allocated number when a measured pressure agrees with the note.
-- **Field layout.** Metered wells have their own meter; Red Mesa wells are allocated from the battery total. ESP and rod pump wells depend on a power feeder; gas-lift and natural-flow wells do not.
 - **Data.** All data is synthetic, so the results show the method works on realistic but invented data, not on a real field.
 - **Prices.** Costs use Anthropic's published prices (per million tokens: Haiku 5.5 $0.10 in, $0.50 out; Sonnet 5.5 $2 in, $10 out), set in `config.yaml`.
 
