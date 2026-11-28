@@ -1,0 +1,24 @@
+# Shortfall Investigator System
+# Python 3.11 or newer
+
+# Data and maths
+pandas>=2.2
+numpy>=1.26
+scipy>=1.11
+duckdb>=1.1
+
+# Data shapes and settings
+pydantic>=2.6
+PyYAML>=6.0
+python-dotenv>=1.0
+
+# LLM and orchestration
+anthropic>=0.40
+langgraph>=0.2
+
+# Command line and demo screen
+typer>=0.12
+gradio>=4.40
+
+# Tests
+pytest>=8.0

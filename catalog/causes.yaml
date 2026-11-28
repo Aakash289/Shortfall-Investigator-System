@@ -1,0 +1,338 @@
+# The shared cause catalogue: what each of the 21 causes IS.
+#
+# Used by:
+#   datagen/      to plant realistic scenarios (reads data_signature)
+#   investigator/ for cause IDs, names, applies_to, scope and shape only
+#   evaluation/   to compare the brief with the answer key by ID
+#
+# How the investigator DETECTS each cause lives separately in
+# investigator/causes.py, so the evaluation is not circular.
+#
+# Lift types: esp, rod_pump, gas_lift, natural_flow, or any.
+# Scope: well, battery, feeder, gathering_line, area, field.
+# Shape: sudden, gradual, either.
+
+causes:
+
+  # ---------------- Group 1: problems inside one well ----------------
+
+  - id: esp_failure
+    name: ESP failure
+    group: well
+    applies_to: {well_types: [oil], lift_types: [esp]}
+    scope: well
+    shape: sudden
+    description: The electric submersible pump deep in the well stops or fails to restart, so the well stops lifting fluid.
+    data_signature:
+      phases: all drop to near zero together
+      uptime: falls to zero or near zero
+      tubing_pressure: falls toward line pressure
+      casing_pressure: rises slowly as fluid level climbs
+      recovery: only after the pump is pulled and replaced, usually 2 to 5 days
+      records: [notes about trips, overload or no restart, corrective work order to pull the pump]
+
+  - id: rod_pump_failure
+    name: Rod pump failure
+    group: well
+    applies_to: {well_types: [oil], lift_types: [rod_pump]}
+    scope: well
+    shape: either
+    description: The surface pumping unit's rods part or the downhole pump wears out, so lift fails suddenly or fades over weeks.
+    data_signature:
+      phases: oil and water drop, gas may hold up
+      uptime: zero after a rod part, normal during gradual wear
+      tubing_pressure: falls toward line pressure when stopped
+      casing_pressure: rises slowly as fluid builds up
+      recovery: after a rig repairs the rods or pump, usually 2 to 7 days
+      records: [notes about the unit, a down well or waiting on a rig, corrective work order]
+
+  - id: gas_lift_problem
+    name: Gas lift problem
+    group: well
+    applies_to: {well_types: [oil, gas], lift_types: [gas_lift]}
+    scope: well
+    shape: either
+    description: The gas injected to lighten the fluid column is lost or a downhole valve fails, so liquid production falls.
+    data_signature:
+      phases: liquid drops, produced gas may jump or fall
+      uptime: usually normal
+      tubing_pressure: becomes erratic
+      casing_pressure: drops if injection is lost, stays high if a valve is stuck
+      recovery: after injection is restored or the valve is replaced
+      records: [notes about injection gas or erratic flow, work order on the gas lift system]
+
+  - id: liquid_loading
+    name: Liquid loading
+    group: well
+    applies_to: {well_types: [gas], lift_types: [any]}
+    scope: well
+    shape: gradual
+    description: A gas well slows until liquid collects at the bottom and chokes off the flow.
+    data_signature:
+      phases: gas declines and turns erratic, water may stop coming up
+      uptime: normal, sometimes the well dies and is restarted
+      tubing_pressure: falls and swings
+      casing_pressure: rises steadily, widening the gap with tubing
+      recovery: after unloading, swabbing or adding lift
+      records: [notes about the well heading, dying or being blown down, work order to swab]
+
+  - id: water_breakthrough
+    name: Water breakthrough
+    group: well
+    applies_to: {well_types: [oil], lift_types: [any]}
+    scope: well
+    shape: gradual
+    description: Water reaches the well and takes the place of oil in the flow.
+    data_signature:
+      phases: water cut climbs, oil falls, total liquid stays roughly flat
+      uptime: normal
+      tubing_pressure: roughly unchanged
+      casing_pressure: roughly unchanged
+      recovery: no quick fix, may need a water shut-off job
+      records: [well test showing higher water, notes about more water hauling]
+
+  - id: scale
+    name: Scale buildup
+    group: well
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: well
+    shape: gradual
+    description: Minerals from the produced water build up inside the pipe or pump and narrow the flow path.
+    data_signature:
+      phases: all phases slide down 1 to 3 percent a day
+      uptime: normal
+      tubing_pressure: sags slowly
+      casing_pressure: roughly unchanged or creeps up
+      recovery: after an acid job or scale inhibitor treatment
+      records: [few or no notes at first, later a work order for acid or chemical treatment]
+
+  - id: paraffin
+    name: Paraffin (wax)
+    group: well
+    applies_to: {well_types: [oil], lift_types: [any]}
+    scope: well
+    shape: gradual
+    description: Wax from the oil coats the tubing, worse in cold weather, and restricts flow.
+    data_signature:
+      phases: oil and gas slide down
+      uptime: normal
+      tubing_pressure: sags slowly, may rise upstream of the restriction
+      casing_pressure: roughly unchanged
+      recovery: after a hot oil job or wax cutting
+      records: [notes about cold weather or wax, work order for hot oil]
+
+  - id: sand_plugging
+    name: Sand or debris plugging
+    group: well
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: well
+    shape: either
+    description: Sand from the rock or debris plugs the pump, choke or flowline.
+    data_signature:
+      phases: all drop, sometimes sharply
+      uptime: normal or falls if the pump sticks
+      tubing_pressure: erratic
+      casing_pressure: roughly unchanged
+      recovery: after a cleanout
+      records: [notes about sand at the choke or a stuck pump, cleanout work order]
+
+  - id: fast_decline
+    name: Faster natural decline
+    group: well
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: well
+    shape: gradual
+    description: The rock simply gives less than the forecast assumed. Nothing is broken.
+    data_signature:
+      phases: smooth decline steeper than forecast
+      uptime: normal
+      tubing_pressure: declines slowly with rate
+      casing_pressure: declines slowly
+      recovery: none, the forecast needs updating
+      records: [no events or work orders, recent well tests trend down]
+
+  # ---------------- Group 2: shared problems hitting many wells ----------------
+
+  - id: battery_trip
+    name: Battery or compressor trip
+    group: shared
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: battery
+    shape: sudden
+    description: Shared equipment at the battery stops, so pressure backs up into every well behind it.
+    data_signature:
+      phases: all wells on the battery drop the same day
+      uptime: may stay reported as normal while wells are held back
+      tubing_pressure: rises as back pressure builds
+      casing_pressure: rises slightly
+      recovery: hours to a day after the equipment restarts
+      records: [battery compressor status tripped, notes about the compressor, sometimes a work order]
+
+  - id: power_outage
+    name: Power outage
+    group: shared
+    applies_to: {well_types: [oil, gas], lift_types: [esp, rod_pump]}
+    scope: feeder
+    shape: sudden
+    description: A power line goes down and every electrically lifted well on it stops.
+    data_signature:
+      phases: all drop together on affected wells
+      uptime: falls by the outage hours
+      tubing_pressure: falls toward line pressure while stopped
+      casing_pressure: rises slightly while stopped
+      recovery: most wells restart within hours of power returning
+      records: [event on the feeder, shift notes about power, sometimes a restart work order]
+
+  - id: line_constraint
+    name: Gathering line or separator constraint
+    group: shared
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: gathering_line
+    shape: either
+    description: The shared pipe or vessel collecting the flow is full or restricted, so wells are held back.
+    data_signature:
+      phases: several wells on the line drop by a similar share
+      uptime: normal
+      tubing_pressure: rises along with line pressure
+      casing_pressure: rises slightly
+      recovery: after the restriction is cleared or the line is pigged
+      records: [notes about high line pressure, work order to pig or clear the line]
+
+  - id: hydrates_freeze
+    name: Hydrates or freezing
+    group: shared
+    applies_to: {well_types: [gas], lift_types: [any]}
+    scope: area
+    shape: sudden
+    description: Ice-like plugs form in gas wells and lines during a cold snap.
+    data_signature:
+      phases: gas drops sharply on several gas wells in one area
+      uptime: may fall if wells are shut in
+      tubing_pressure: rises behind the plug
+      casing_pressure: rises
+      recovery: when it warms up or methanol is injected, usually 1 to 2 days
+      records: [weather event in the area, notes about freezing or methanol]
+
+  - id: weather_access
+    name: Weather blocking access
+    group: shared
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: area
+    shape: sudden
+    description: A storm or snow stops crews reaching wells, so small problems stay unfixed for days.
+    data_signature:
+      phases: several wells in the area stay down longer than usual
+      uptime: lower than usual for a few days
+      tubing_pressure: depends on the underlying small problem
+      casing_pressure: depends on the underlying small problem
+      recovery: slow, as crews catch up after the storm
+      records: [weather event in the area, notes about roads or access]
+
+  - id: curtailment
+    name: Buyer curtailment
+    group: shared
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: field
+    shape: sudden
+    description: The pipeline company buying the gas cannot take it all, so gas is cut across a field.
+    data_signature:
+      phases: gas cut across the field, oil may be fine
+      uptime: wells choked back or partly shut in
+      tubing_pressure: rises on choked-back gas wells
+      casing_pressure: rises
+      recovery: when the buyer lifts the restriction
+      records: [curtailment event for the field, notes about choking back]
+
+  # ---------------- Group 3: planned or deliberate choices ----------------
+
+  - id: planned_shutdown
+    name: Planned shutdown
+    group: planned
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: battery
+    shape: sudden
+    description: Maintenance scheduled in advance takes a well or a battery offline for a set time.
+    data_signature:
+      phases: zero or near zero for the planned days
+      uptime: zero for the planned days
+      tubing_pressure: oil wells fall, gas wells build up when shut in
+      casing_pressure: builds up
+      recovery: on the planned end date
+      records: [planned event in the calendar, notes about the shutdown, preventive work order]
+
+  - id: choke_change
+    name: Choke change
+    group: planned
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: well
+    shape: sudden
+    description: An operator deliberately makes the well's surface choke smaller.
+    data_signature:
+      phases: a step down the day the choke changes
+      uptime: normal
+      tubing_pressure: steps up as the choke closes
+      casing_pressure: rises slightly
+      recovery: none needed, it is intentional
+      records: [choke value changes in daily data, a note saying choked back]
+
+  - id: offset_frac_shutin
+    name: Offset frac shut-in
+    group: planned
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: well
+    shape: sudden
+    description: A well is shut in on purpose to protect it while a nearby new well is fracked.
+    data_signature:
+      phases: zero for days to weeks
+      uptime: zero
+      tubing_pressure: builds up while shut in
+      casing_pressure: builds up
+      recovery: put back on production after the frac
+      records: [notes about shut in for offset frac, sometimes a planned event]
+
+  # ---------------- Group 4: no real loss (a paper shortfall) ----------------
+
+  - id: stale_forecast
+    name: Stale or wrong forecast
+    group: no_real_loss
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: well
+    shape: gradual
+    description: The forecast was set long ago, or from a generic curve, and is now too high. The well is producing what it should.
+    data_signature:
+      phases: gap to forecast grows smoothly, actual decline looks normal
+      uptime: normal
+      tubing_pressure: normal
+      casing_pressure: normal
+      recovery: none needed, the forecast needs updating
+      records: [old forecast creation date, healthy recent well tests]
+
+  - id: allocation_error
+    name: Allocation error
+    group: no_real_loss
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: battery
+    shape: sudden
+    description: A battery's total is split among its wells wrongly, often because a neighbour's downtime was not recorded, so healthy wells look short.
+    data_signature:
+      phases: healthy wells on the battery look short by a similar share
+      uptime: normal on the healthy wells, wrongly reported as normal on the down well
+      tubing_pressure: normal on healthy wells, at line pressure on the down well
+      casing_pressure: normal
+      recovery: when the downtime is recorded and allocation is rerun
+      records: [note about the down neighbour, healthy well tests, battery total that no single well explains]
+
+  - id: meter_fault
+    name: Meter or data fault
+    group: no_real_loss
+    applies_to: {well_types: [oil, gas], lift_types: [any]}
+    scope: well
+    shape: sudden
+    description: A broken meter or a stuck sensor reports a drop that never happened.
+    data_signature:
+      phases: reported volume drops to zero or freezes at one value
+      uptime: normal
+      tubing_pressure: normal, showing the well is flowing
+      casing_pressure: normal
+      recovery: when the meter is fixed
+      records: [notes about the meter, a work order on the meter, healthy well test]

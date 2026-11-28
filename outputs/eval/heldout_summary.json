@@ -1,0 +1,133 @@
+{
+ "scenarios": 20,
+ "main_cause": [
+  14,
+  20
+ ],
+ "main_kept": [
+  9,
+  20
+ ],
+ "all_causes": [
+  10,
+  20
+ ],
+ "split_accuracy": 0.491,
+ "scope": [
+  20,
+  20
+ ],
+ "real_or_paper": [
+  19,
+  20
+ ],
+ "herrings_avoided": [
+  4,
+  4
+ ],
+ "herrings_named": [
+  4,
+  4
+ ],
+ "contradictions": [
+  2,
+  2
+ ],
+ "invented_ids": 0,
+ "brief_problems": 1,
+ "start": [
+  14,
+  20
+ ],
+ "shape": [
+  13,
+  20
+ ],
+ "second_look": 10,
+ "calls": 128,
+ "cache_hits": 7,
+ "tokens": 947340,
+ "seconds": 1735.0,
+ "by_confidence": {
+  "High": [
+   5,
+   5
+  ],
+  "Medium": [
+   3,
+   5
+  ],
+  "Low": [
+   6,
+   10
+  ]
+ },
+ "by_type": {
+  "clean": [
+   4,
+   6
+  ],
+  "multi_cause": [
+   2,
+   4
+  ],
+  "no_real_loss": [
+   3,
+   3
+  ],
+  "red_herring": [
+   2,
+   4
+  ],
+  "shared": [
+   3,
+   3
+  ]
+ },
+ "baseline_most_common": {
+  "main_cause": [
+   2,
+   20
+  ],
+  "real_or_paper": [
+   17,
+   20
+  ],
+  "scope": [
+   16,
+   20
+  ]
+ },
+ "baseline_rule_of_thumb": {
+  "main_cause": [
+   5,
+   20
+  ],
+  "real_or_paper": [
+   17,
+   20
+  ],
+  "scope": [
+   16,
+   20
+  ]
+ },
+ "baseline_nearest_case": {
+  "main_cause": [
+   9,
+   20
+  ],
+  "real_or_paper": [
+   17,
+   20
+  ],
+  "scope": [
+   16,
+   20
+  ]
+ },
+ "split": "heldout",
+ "mode": "live models",
+ "errors": [],
+ "wall_seconds": 1735.6
+}

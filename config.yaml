@@ -1,0 +1,57 @@
+# Shortfall Investigator System: every threshold and setting in one place.
+# Change a value here to change behaviour. Starting values are tuned on the
+# practice scenarios only, never on the held-back set.
+
+data:
+  practice_db: data/practice.duckdb
+  heldout_db: data/heldout.duckdb
+  start_date: "2026-01-01"
+  days: 180
+  world_seed: 7          # same well layout in both databases
+  practice_seed: 42
+  heldout_seed: 1337
+
+detector:
+  gap_pct: 0.10          # Shortfall: more than 10% below forecast...
+  wobble_multiple: 2.0   # ...and more than twice the well's normal daily wobble...
+  min_boe_d: 20          # ...and more than 20 boe/d lost
+  watch_consecutive_days: 5
+  watch_window_days: 14
+
+scoping:
+  shared_share: 0.5              # share of a group that dropped together to call it shared
+  start_tolerance_days: 1
+  worse_than_group_margin: 0.25
+
+context:
+  lookback_days: 14
+
+scoring:
+  keep_threshold: 4
+  min_loss_share: 0.10
+
+confidence:
+  high_threshold: 8
+  min_source_types: 2
+
+trust:
+  test_max_age_days: 30
+
+brief:
+  unexplained_flag: 0.25
+
+similar_cases:
+  top_k: 3
+  min_similarity: 0.6
+
+llm:
+  note_model: claude-haiku-5-5
+  contradiction_model: claude-sonnet-5-5
+  brief_model: claude-sonnet-5-5
+  max_retries: 1
+  cache_dir: cache/
+  # USD per million tokens, from Anthropic's pricing page (checked 28 Nov 2026).
+  # Haiku 5.5 is this price for prompts up to 100,000 tokens; ours are far smaller.
+  prices:
+    claude-haiku-5-5: {input: 0.10, output: 0.50}
+    claude-sonnet-5-5: {input: 2.00, output: 10.00}

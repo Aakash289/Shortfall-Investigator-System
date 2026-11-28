@@ -1,0 +1,62 @@
+# Shortfall Investigator System: files git should never pick up.
+# Anything listed here is either secret, rebuilt by one command, or personal to your machine.
+
+# ---- Secrets: never commit the API key ----
+.env
+.env.*
+!.env.example
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# ---- Generated data: rebuilt with  python -m datagen.generate ----
+data/*.duckdb
+data/*.duckdb.wal
+ground_truth/*.json
+
+# ---- Model answer cache: rebuilt on the next live run ----
+# Kept out because it holds paid model answers specific to your runs.
+cache/*
+!cache/.gitkeep
+cache_old/
+
+# ---- Outputs from running the system ----
+# Briefs and traces from your own investigations stay on your machine.
+outputs/briefs/*
+outputs/traces/*
+!outputs/briefs/.gitkeep
+!outputs/traces/.gitkeep
+# The evaluation reports ARE kept (report, CSV and summary), so reviewers can see the
+# live numbers without paying for a run. Only the per-scenario traces and briefs are left out.
+outputs/eval/*/
+outputs/eval/*_offline_*
+
+# ---- Gradio app ----
+.gradio/
+flagged/
+gradio_cached_examples/
+
+# ---- Downloads and zips ----
+*.zip
+
+# ---- Editors and operating systems ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Logs ----
+*.log

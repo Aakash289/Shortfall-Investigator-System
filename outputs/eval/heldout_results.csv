@@ -1,0 +1,21 @@
+scenario_id,type,well_id,truth,found,confidence,main_cause,main_kept,all_causes,split_accuracy,scope,real_or_paper,herrings,herrings_avoided,herrings_named,contradictions,contradictions_caught,invented_ids,brief_problems,start,shape,second_look,calls,cache_hits,tokens,seconds
+SC-H01,clean,W-105,paraffin 100%,(lead: scale),Low,False,False,False,0.0,True,True,0,True,True,0,0,0,0,False,False,True,8,0,52809,158.5
+SC-H02,clean,W-051,offset_frac_shutin 100%,offset_frac_shutin 100%,Medium,True,True,True,1.0,True,True,0,True,True,0,0,0,0,True,True,False,4,0,27377,54.9
+SC-H03,clean,W-122,fast_decline 100%,(lead: fast_decline),Low,True,False,False,0.0,True,True,0,True,True,0,0,0,0,False,True,True,12,0,165838,258.4
+SC-H04,clean,W-104,liquid_loading 100%,(nothing),Low,False,False,False,0.0,True,True,0,True,True,0,0,0,0,False,False,True,8,0,52378,92.0
+SC-H05,clean,W-250,choke_change 100%,choke_change 100%,Medium,True,True,True,1.0,True,True,0,True,True,0,0,0,0,True,True,False,3,0,15896,26.9
+SC-H06,clean,W-286,esp_failure 100%,esp_failure 100%,High,True,True,True,1.0,True,True,0,True,True,1,1,0,0,True,True,False,4,0,27418,61.3
+SC-H07,red_herring,W-226,water_breakthrough 100%,(lead: water_breakthrough),Low,True,False,False,0.0,True,True,1,True,True,0,0,0,0,True,False,True,8,0,55664,103.9
+SC-H08,red_herring,W-071,paraffin 100%,(nothing),Low,False,False,False,0.0,True,True,1,True,True,0,0,0,0,False,True,True,8,2,42701,76.4
+SC-H09,red_herring,W-033,water_breakthrough 100%,(lead: water_breakthrough),Low,True,False,False,0.0,True,True,1,True,True,0,0,0,0,True,False,True,8,0,60449,113.4
+SC-H10,red_herring,W-062,liquid_loading 100%,(nothing),Low,False,False,False,0.0,True,True,1,True,True,0,0,0,0,True,False,True,8,2,39566,73.8
+SC-H11,multi_cause,W-167,"esp_failure 82%, power_outage 18%","esp_failure 82%, power_outage 18%",High,True,True,True,1.0,True,True,0,True,True,0,0,0,0,True,True,False,4,0,27915,61.4
+SC-H12,multi_cause,W-058,"water_breakthrough 97%, scale 3%",(lead: water_breakthrough),Low,True,False,False,0.0,True,True,0,True,True,0,0,0,1,False,False,True,8,0,55152,101.7
+SC-H13,multi_cause,W-242,"battery_trip 50%, rod_pump_failure 50%","rod_pump_failure 62%, battery_trip 38%",Medium,False,False,True,0.878,True,True,0,True,True,0,0,0,0,True,True,False,4,0,21344,37.6
+SC-H14,multi_cause,W-016,"liquid_loading 74%, hydrates_freeze 26%",hydrates_freeze 100%,Medium,False,False,False,0.261,True,True,0,True,True,0,0,0,0,False,True,False,4,0,22170,44.3
+SC-H15,shared,W-270,line_constraint 100%,line_constraint 79%,High,True,True,True,0.786,True,True,0,True,True,0,0,0,0,True,True,False,5,0,39523,78.0
+SC-H16,shared,W-295,battery_trip 100%,battery_trip 96%,High,True,True,True,0.961,True,True,0,True,True,0,0,0,0,True,True,False,4,0,21772,43.2
+SC-H17,shared,W-147,power_outage 100%,power_outage 93%,Medium,True,True,True,0.932,True,True,0,True,True,0,0,0,0,True,True,False,6,0,53125,88.5
+SC-H18,no_real_loss,W-091,stale_forecast 100%,(lead: stale_forecast),Low,True,False,False,0.0,True,False,0,True,True,0,0,0,0,True,False,True,10,3,84656,106.3
+SC-H19,no_real_loss,W-151,allocation_error 100%,allocation_error 100%,High,True,True,True,1.0,True,True,0,True,True,1,1,0,0,True,True,False,4,0,31603,69.6
+SC-H20,no_real_loss,W-282,meter_fault 100%,meter_fault 100%,Low,True,True,True,1.0,True,True,0,True,True,0,0,0,0,True,True,True,8,0,49984,84.9

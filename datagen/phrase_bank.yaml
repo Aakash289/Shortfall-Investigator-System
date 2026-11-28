@@ -1,0 +1,140 @@
+# Frozen building blocks for shift handover notes. Used by datagen/notes.py only.
+#
+# Drafted once with Claude for variety, reviewed, then frozen here so note
+# generation is fully repeatable and needs no LLM.
+#
+# Fragments describe what the crew saw and did, never a diagnosis.
+# Placeholders the generator fills in:
+#   {well} {well2}   a well named the way crews write it ("112", "12-1H", "CC 12-1")
+#   {battery}        battery, such as CTB-04 or "batt 4"
+#   {feeder}         feeder number only, such as 7 for F-7
+#   {time}           24-hour clock without a colon, such as 1500
+#   {loads} {hours} {choke} {old_choke} {psi}
+
+typo_rate: 0.05          # share of words given a small typo
+wrong_well_rate: 0.03    # share of well mentions given the wrong number
+
+shorthand:
+  overload: OL
+  shut in: SI
+  put on production: POP
+  lockout tagout: LOTO
+  tubing: tbg
+  casing: csg
+  chemical: chem
+  water: wtr
+  electrician: elec
+  pressure: press
+  separator: sep
+  tomorrow: tmrw
+  battery: batt
+
+situations:
+
+  routine:
+    - "all wells up and running"
+    - "batt normal no issues"
+    - "everything up, no alarms"
+    - "made rounds all good"
+    - "all good on {battery}"
+    - "no issues this shift"
+    - "wells online, nothing to report"
+    - "quiet nite, all up"
+    - "checked all wells, running normal"
+    - "batt running smooth"
+    - "nothing new, all producing"
+    - "rounds done, no leaks found"
+
+  hauling:
+    - "hauled {loads} loads wtr"
+    - "{loads} loads wtr out to SWD"
+    - "wtr trucks ran {loads} loads"
+    - "oil hauler on loc, took {loads} loads"
+    - "tanks gauged, {loads} loads wtr hauled"
+
+  chemicals:
+    - "chem pump on {well} stroking ok"
+    - "chem truck on loc, filled tanks"
+    - "treated {well} w/ chem per program"
+    - "chem pump on 3 stroking ok"
+    - "checked chem rates, all good"
+    - "corrosion inhib tote swapped at {battery}"
+
+  routine_stop:
+    - "{well} went down, reset and back up"
+    - "{well} tripped, reset ok"
+    - "reset {well} after alarm, running"
+    - "{well} down {hours} hrs, back on"
+    - "{well} high press alarm, reset ok"
+    - "{well} SD on hi level, reset"
+
+  choke_change:
+    - "choked back {well} to {choke}/64 per eng"
+    - "opened {well} up to {choke}/64"
+    - "{well} choke from {old_choke} to {choke} per eng, watch csg"
+    - "changed {well} choke to {choke}/64"
+
+  power_blip:
+    - "power blip on F{feeder} around {time}, wells back up"
+    - "F{feeder} flickered {time}, reset pumps, all running"
+    - "short power outage F{feeder}, restarted wells"
+    - "lost power briefly on F{feeder}, everything back"
+
+  planned_shutdown:
+    - "{battery} down for planned work"
+    - "batt SI for vessel insp, crews on loc"
+    - "planned SD on {battery}, LOTO in place"
+    - "{battery} back online after planned work"
+    - "POP {battery} after insp, all wells back"
+
+  weather_cold:
+    - "cold front tonite, heat trace on"
+    - "freezing temps, checked heaters"
+    - "heater on sep ok"
+    - "cold one, watching gas wells"
+    - "temps dropping, methanol tanks full"
+
+  weather_storm:
+    - "storms rolling in, roads muddy"
+    - "lightning, held off on rounds for a bit"
+    - "heavy rain, lease roads slick"
+
+  weather_heat:
+    - "hot day, checked compressor temps"
+    - "heat, cooling fans running on comp"
+
+  curtailment:
+    - "midstream asked to cut gas, choked back a few"
+    - "gas buyer cutting back, holding back gas wells"
+    - "pipeline asked for less gas today"
+
+  maintenance:
+    - "PM on {well} done"
+    - "pumper did PM on {battery} sep"
+    - "greased valves on {well}"
+    - "fixed leak on {well} flowline"
+    - "repacked stuffing box {well}"
+    - "replaced level switch on sep"
+    - "compressor PM done, back up"
+
+  test:
+    - "{well} on test"
+    - "put {well} on test sep"
+    - "test on {well} done"
+    - "{well} test cut short, sep acting up"
+
+  vague:
+    - "rate looks off on a couple wells, will check tmrw"
+    - "some wells running a little low"
+    - "{well} looks a bit slow"
+    - "csg press up on a couple, will watch"
+    - "need to look at {well} tmrw"
+
+  closing:
+    - "pls check {well} tmrw"
+    - "call if issues"
+    - "handover done"
+    - "see board for details"
+    - ""
+    - ""
+    - ""
