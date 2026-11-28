@@ -1,594 +1,230 @@
-# AI Google Review Bot
+# Shortfall Investigator System
 
-A simple tool that helps shop customers leave a Google review in under 30 seconds. The customer scans a QR code on a counter standee, taps a star rating, picks a few words about their visit, and AI writes a short review for them. They can edit it, then one tap copies it and opens the shop's Google review page, where they paste it and post.
+Created by Aakash Shambhual Bhanushali for the Ententia Round 3 coding assignment, "Production Shortfall Investigation".
 
-One running app can serve many businesses at once. Each business has its own settings file, its own review page and its own QR code.
+## Overview
 
-This guide covers everything: how it works, the tools behind it, how to set it up on your laptop, how to put it on GitHub, how to get an OpenAI key, how to put it online with Render, and how to add a new business.
+Every morning, production engineers compare yesterday's output for each well against its forecast. When a well comes in short, someone has to work out why, and the answer is spread across production volumes and pressures, work orders, free-text shift notes, well tests and the events calendar. The records often disagree, a shortfall can have more than one cause, and the obvious explanation is not always the right one.
 
+This system does that investigation. Give it a well and a morning, and it returns a short brief:
 
-## Contents
+- **the likely cause or causes**, with each one's share of the lost volume;
+- **the evidence** behind each cause, with the record IDs it came from;
+- **records not to believe**, when the data contradicts itself;
+- **how confident it is, and why**, as a six-point checklist;
+- **what the engineer should check or do next** in the field.
 
-1. How it works for one business
-2. How it works for many businesses
-3. Tools used
-4. The AI model
-5. Architecture
-6. Costs
-7. Setup on your laptop (from the zip file)
-8. Create your OpenAI API key
-9. Put the code on GitHub
-10. Put the app online with Render
-11. Add a new business (the template)
-12. Updating the app later
-13. Troubleshooting
-14. Common questions
-15. Google's review rules
+The main idea of the design: **code makes every decision, and the AI models only do the three jobs that need language.** Claude Haiku reads the shift notes, Claude Sonnet checks for contradictions between records, and Claude Sonnet writes the brief. Finding the loss, scoring the causes, splitting the loss and judging confidence are plain code with fixed rules, so the same records always give the same answer and every point can be traced back to a record. Code also checks everything the models produce before anyone sees it.
 
+## Features
 
-## 1. How it works for one business
+- **Morning list.** Labels every well Shortfall, Watch or Noise for any production day, against each well's own normal day to day "wobble".
+- **12-stage investigation.** Intake, reality check, scoping, context, note reading, candidate causes, evidence, contradictions, scoring, confidence, brief and validation.
+- **More than one cause.** The lost volume is split between causes: measured causes (an outage's hours, a choke cut) get their measured share first, and anything no cause explains is reported as unexplained rather than forced onto a cause.
+- **Real or paper loss.** Spots losses that exist only on paper: a stale forecast, a wrong allocation split at a battery, or a faulty meter.
+- **Shared or single-well.** Checks whether the well's feeder, battery, gathering line or field dropped together, and adds up the whole group's loss when it did.
+- **Contradictions.** Finds records that cannot both be true, such as a "back on" note against a meter showing 0 hours run, and decides which to trust with five written rules.
+- **Honest confidence.** High, Medium or Low from a code checklist, with what would raise it. When the evidence is thin, it says so and gives a best lead instead of a guess.
+- **Second look.** When confidence comes back Low, it looks again over 30 days of records, once.
+- **Engineer review.** Optionally pauses for the engineer to approve, approve with a correction, or reject the brief before it is saved.
+- **Full trace.** Every stage's output, every model call (model, prompt version, tokens, seconds, cost) and every check, saved as JSON next to the brief.
+- **Speed, tokens and cost per stage**, shown in the app and saved in the trace.
+- **Evaluation.** Scores the system against answer keys on 60 planted scenarios, against three simple shortcuts, with a held-back set that was never used for tuning.
+- **Demo app.** A four-tab Gradio screen: Morning list, Investigation, Evidence and trace, and Evaluation.
+- **Offline mode.** Stand-ins replace the models, so the tests, the app and the evaluation run without an API key.
 
-Here is what a customer sees, step by step.
+## Tools and dependencies
 
-1. The customer scans the QR code on the standee (or taps the NFC sticker).
-2. Their phone opens the shop's review page, for example `https://your-app.onrender.com/r/chai-corner`.
-3. They tap a star rating from 1 to 5.
-4. They pick a few options that describe their visit, such as "Great chai" or "Quick service". Happy customers see good points first. Unhappy customers see problems first. Anyone can tap "Show more options" to see everything.
-5. They can add a few words of their own and choose a language (English, Hinglish, Hindi or Marathi).
-6. They tap "Write my review". The app sends their choices to OpenAI, which writes a short, natural review in 2 to 4 sentences.
-7. They can edit the text, or tap "Try another" for a different version.
-8. They tap "Copy review". The review is copied, and the page shows three numbered steps for posting it on Google.
-9. They tap "Open Google reviews". The shop's Google review page opens, where they tap the stars, paste the review (long press, then Paste), and tap Post. If pasting does not work, "Copy again" copies it once more.
+| Tool | Used for |
+|---|---|
+| Python 3.11 or newer | Everything |
+| Anthropic Claude API (`anthropic`) | Claude Haiku 5.5 reads the notes; Claude Sonnet 5.5 checks contradictions and writes the brief |
+| LangGraph (`langgraph`) | Runs the 12 stages as a graph with three branches and the review pause |
+| DuckDB (`duckdb`) | The two synthetic databases (practice and held back) |
+| pandas, NumPy, SciPy | Production maths: gaps, wobble, loss start and shape |
+| Pydantic | The shape of every stage's output and every model answer |
+| PyYAML, python-dotenv | Settings (`config.yaml`, `catalog/causes.yaml`) and the API key (`.env`) |
+| Typer | The command line |
+| Gradio | The demo app |
+| pytest | 162 tests, plus 3 live tests that call the real models |
 
-The app never posts anything by itself. Google does not allow websites to post reviews for people, and browsers do not let one website type into another website's text box. So the review cannot be pasted into Google automatically. The customer pastes it and posts it themselves, which takes about 5 seconds.
+All versions are in `requirements.txt`.
 
+## Setup
 
-## 2. How it works for many businesses
+You need Python 3.11 or newer and an Anthropic API key. The key is only needed for live investigations; the tests and offline mode run without it.
 
-All businesses run inside the same app. Each business is a single settings file inside the `businesses` folder.
+**Windows (PowerShell)**
 
-| File | Review page | Printable standee |
+```powershell
+cd "C:\path\to\shortfall-investigator-system"
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env          # then open .env and paste your ANTHROPIC_API_KEY
+python -m datagen.generate           # builds the two databases and answer keys, about 20 seconds
+python -m pytest                     # 162 passed, 3 skipped
+```
+
+**Mac or Linux**
+
+```bash
+cd shortfall-investigator-system
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env                 # then add your ANTHROPIC_API_KEY
+python -m datagen.generate
+python -m pytest
+```
+
+If `python -m app` says `No module named 'gradio'`, the requirements were installed into a different Python: activate `.venv` and run the install line again.
+
+## How to use it
+
+**The app** (the easiest way in):
+
+```bash
+python -m app
+```
+
+It opens in your browser.
+
+1. **Morning list:** pick the data set and a production day (01/01/2026 to 06/29/2026), or pick a demo scenario to fill them in. Sort by Lost boe/d or Gap %, and click a well.
+2. **Investigation:** press Investigate. The 12 stages light up as they finish, then the brief appears with its confidence and loss split. With review on, choose Approve, Approve with a correction, or Reject; the brief and trace are then saved and offered as downloads. Speed, tokens and cost per stage are shown underneath.
+3. **Evidence and trace:** every scored cause, the causes ruled out before scoring, the evidence for any cause, contradictions, the reality check, every model call and the raw trace.
+4. **Evaluation:** the saved evaluation report, held back first.
+
+**The command line:**
+
+```bash
+python -m investigator scenarios                          # list the planted scenarios
+python -m investigator morning --date 03/14/2026          # the morning list for a production day
+python -m investigator investigate --scenario SC-P07      # investigate one scenario's well
+python -m investigator investigate --well W-112 --date 03/15/2026
+python -m investigator investigate --scenario SC-P15 --review    # pause for engineer approval
+```
+
+`--date` for `morning` is the production day; for `investigate` it is the investigation morning (the next day).
+
+**The evaluation:**
+
+```bash
+python -m evaluation.run --split practice
+python -m evaluation.run --split heldout
+python -m evaluation.run --split practice --only SC-P07 --only SC-P31
+```
+
+Reports go to `outputs/eval/`: a readable report, one CSV row per scenario, a JSON summary, and every trace.
+
+**Offline mode, with no API key:** set `SHORTFALL_OFFLINE=1` before starting the app (`$env:SHORTFALL_OFFLINE="1"` in PowerShell), or add `--offline` to the evaluation. Keyword stand-ins replace the models, so results differ from the live ones.
+
+**Where the results go:** `outputs/briefs/<well>_<date>.md` and `outputs/traces/<well>_<date>.json`. Model answers are cached in `cache/`, so a repeat run is instant, free and identical.
+
+## Design, and why I chose it
+
+### The flow
+
+```mermaid
+flowchart LR
+    DB[(DuckDB: production, notes,<br/>work orders, tests, events)] --> S0[Morning list]
+    S0 --> S1[1 Intake] --> S2[2 Reality check] --> S3[3 Scoping]
+    S3 -- whole group dropped --> GL[Group loss] --> S4
+    S3 -- this well --> S4[4 Context]
+    S4 --> S5[5 Notes: Haiku] --> S6[6 Candidates] --> S7[7 Evidence]
+    S7 --> S8[8 Contradictions: Sonnet] --> S9[9 Scoring] --> S10[10 Confidence]
+    S10 -- Low, first time --> WL[Second look, 30 days] --> S7
+    S10 --> S11[11 Brief: Sonnet] --> S12[12 Validation]
+    S12 -- review on --> RV[Engineer review]
+    S12 --> OUT[Brief + trace]
+    RV --> OUT
+```
+
+### The stages in short
+
+| Stage | What it does |
+|---|---|
+| 0 Morning list | Gap = (Forecast − Actual) ÷ Forecast. Shortfall when the gap is over 10%, over twice the well's normal wobble, and over 20 boe/d |
+| 1 Intake | Finds when the loss started and whether it was sudden or gradual; measures lost volume per phase, pressures, hours and water cut |
+| 2 Reality check | Asks whether the loss is real: stale forecast, allocation error, meter fault, sensor problems. A hint only, never an early exit |
+| 3 Scoping | Did the well's feeder, battery, gathering line or field drop together? Picks the shared group, or keeps it single-well |
+| 4 Context | Gathers every note, work order, event, test and neighbour record from 14 days before the loss onwards |
+| 5 Notes (Haiku) | Turns messy shift notes into facts; code checks every well name, note ID and timestamp |
+| 6 Candidates | Removes only the causes that are physically impossible for this well (for example a rod pump failure on an ESP well) |
+| 7 Evidence | Runs each cause's rules: for or against, strong (3), moderate (2) or weak (1), with record IDs |
+| 8 Contradictions (Sonnet) | Finds records that cannot both be true; code applies five trust rules and runs its own checks |
+| 9 Scoring | Adds the points; keeps causes at 4 or more; splits the loss, measured causes first |
+| 10 Confidence | A six-point checklist: strong score, two kinds of source, timing fits, nothing disputed, clear lead, loss accounted for |
+| 11 Brief (Sonnet) | Writes the brief from the findings only |
+| 12 Validation | Checks every cause, share, record ID and number in the brief against the findings; fixes what it can and flags the rest |
+
+### Why it is built this way
+
+- **Code decides, models read and write.** An engineer trusts an answer only if they can see the evidence behind it. Rules with points can be shown and argued with; a model's opinion cannot. So the models only do the language work, and their output is always checked by code.
+- **Cheap model where it is enough.** Haiku reads the notes in batches of 20; Sonnet only does the two jobs that need careful judgement and clear writing.
+- **The model never sees the answer key and cannot invent records.** Stage 12 checks every record ID in the brief against the records the investigation actually had. In the live evaluation the models invented none.
+- **Confidence is a checklist, not a feeling.** Each check says why it passed or failed and what would raise it, so a Low answer tells the engineer what to go and look at.
+- **The reality check comes before the hunt.** A paper loss can send a crew to a healthy well, so the system asks "is this real?" first, but never stops there, because a paper loss can hide a real one.
+- **Never force an answer.** If no cause clears the bar, the system names its best lead and marks it Low instead of guessing.
+- **LangGraph for the branches.** The flow has three real branches (shared loss, second look, engineer review) and a pause that waits for a person. A graph keeps those visible and testable; code, not the model, chooses every branch.
+- **Every setting in one place.** All thresholds live in `config.yaml`, so behaviour can be changed and re-tested without touching code.
+- **Cache and versioned prompts.** Model answers are cached by model, prompt version and input, so repeat runs are free and identical, and changing a prompt means bumping its version.
+
+### The data
+
+All data is synthetic, built by `python -m datagen.generate` from fixed seeds so it is the same every time:
+
+- 300 wells over 180 days (01/01/2026 to 06/29/2026) in 3 fields, with 12 batteries, 8 power feeders and 6 gathering lines; 200 wells are metered and 100 (Red Mesa) are allocated from their battery.
+- 9 tables per database: wells, daily production, forecasts, shift notes (about 3,100, written the way crews write), work orders, events, well tests, battery daily totals and 150 past cases.
+- 60 planted scenarios with answer keys: 40 practice and 20 held back, covering clean single causes, two causes at once, red herrings, shared group losses and losses that exist only on paper.
+
+What keeps it hard: noisy production, notes with typos and nicknames ("12-1H", "112"), two pads with the same nickname, hopeful notes that contradict the meter, red herring notes about a problem that did not cause the loss, background events and work orders that happened but did not matter, stale forecasts, and allocation that pushes healthy wells down on paper.
+
+## How I know the answers are right
+
+`evaluation/run.py` runs the investigator on every planted scenario and scores it against the answer key, which only the evaluation reads. The practice set was used to tune the rules; the held-back set was only ever run to report. Live results from 28 Nov 2026:
+
+| Check | Held back (20) | Practice (40) |
 |---|---|---|
-| `businesses/chai-corner.yaml` | `/r/chai-corner` | `/standee/chai-corner` |
-| `businesses/style-street.yaml` | `/r/style-street` | `/standee/style-street` |
-| `businesses/sharma-sweets.yaml` | `/r/sharma-sweets` | `/standee/sharma-sweets` |
+| Main cause right | **70%** | 82% |
+| Best simple shortcut (copy the nearest past case) | 45% | 52% |
+| Scope right (this well or a whole group) | **100%** | 100% |
+| Real or paper loss right | **95%** | 95% |
+| High-confidence answers right | **5 of 5** | 7 of 7 |
+| Red herrings not blamed | 4 of 4 | 8 of 8 |
+| Planted contradictions caught | 2 of 2 | 6 of 6 |
+| Record IDs the model invented | 0 | 0 |
 
-The file name becomes the shop's link. Adding a new shop means adding one new file and pushing it to GitHub. Render then updates the live app on its own within a couple of minutes.
+Across both sets, accuracy falls as confidence falls: High 100%, Medium 80%, Low 68%. So the label tells the engineer which answers to act on and which to check first. "Main cause right" includes answers given as a best lead with nothing kept; in held back, 5 of the 14 were leads, all marked Low.
 
-Each shop gets its own name, questions, options, languages and Google link. A cafe can show "Great chai" and "Tasty food" while a clothing shop shows "Perfect fitting" and "Good fabric quality", all from the same app.
+Where it is weakest: liquid loading in gas wells, and telling scale from paraffin (both build up slowly and look alike). Those misses mostly came with Low confidence.
 
-Because all shops share one app, they also share one hosting bill. Ten shops on one $7 Render plan cost the same as one shop.
+A live investigation takes about 1.5 minutes and costs a few cents (the 20 held-back cases used 947,340 tokens in about 29 minutes). Repeats come from the cache at no cost.
 
+## Assumptions
 
-## 3. Tools used
+- **Units.** Oil and gas are compared in barrels of oil equivalent: oil barrels + gas Mcf ÷ 6. Water is not counted.
+- **Timing.** The investigation runs at 7:00 AM and sees only data up to the end of the previous day. A shift note written before 7:00 AM belongs to the previous production day.
+- **Forecasts.** Only forecast versions created before the investigation morning are visible, so the investigation cannot use a forecast made with hindsight.
+- **Thresholds.** Shortfall: gap over 10%, over twice the well's wobble, and over 20 boe/d. Watch: below forecast 5 days running, or drifting down over 14 days. Wobble: the median day-to-day change in the gap over the previous 30 days, times 1.25 (5% with under 10 days of history).
+- **Causes.** The 21 causes in `catalog/causes.yaml` cover what this field can suffer. A cause outside the catalogue would show up as unexplained loss, not as a wrong cause.
+- **Groups.** A group counts as shared when at least half of it dropped more than 10% together, or when an event is aimed at it and at least 3 wells dropped hard.
+- **Scoring.** Strong evidence is 3 points, moderate 2, weak 1; a cause is kept at 4 or more. High confidence needs at least 8 points from at least two kinds of source.
+- **Trust rules.** A measured value beats a crew note; a measured value beats an allocated number; a well test under 30 days old beats allocation; a later note beats an earlier one; a note beats an allocated number when a measured pressure agrees with the note.
+- **Field layout.** Metered wells have their own meter; Red Mesa wells are allocated from the battery total. ESP and rod pump wells depend on a power feeder; gas-lift and natural-flow wells do not.
+- **Data.** All data is synthetic, so the results show the method works on realistic but invented data, not on a real field.
+- **Prices.** Costs use Anthropic's published prices (per million tokens: Haiku 5.5 $0.10 in, $0.50 out; Sonnet 5.5 $2 in, $10 out), set in `config.yaml`.
 
-| Tool | What it does here |
+## Project layout
+
+| Folder | What is in it |
 |---|---|
-| Node.js | Runs the app |
-| Express | The web server that serves the pages and handles requests |
-| OpenAI API | Writes the review text |
-| qrcode (npm package) | Creates the QR code image for each shop |
-| js-yaml (npm package) | Reads the business settings files |
-| dotenv (npm package) | Reads secret settings like the OpenAI key from the `.env` file on your laptop |
-| HTML, CSS, JavaScript | The phone page the customer uses |
-| GitHub | Stores the code online |
-| Render | Hosts the app on the internet so phones can reach it |
-| VS Code | Where you edit files and run commands |
-
-
-## 4. The AI model
-
-The app uses OpenAI's `gpt-4o-mini` model. It is fast, very cheap and more than good enough for short reviews.
-
-The AI gets clear rules so the reviews sound like a real customer and stay honest:
-
-1. Write 2 to 4 short sentences in first person, like someone typing on a phone.
-2. Only mention the points the customer picked and their own note. Never invent details like staff names, dishes or prices.
-3. Match the tone to the star rating. Low ratings stay honest and polite.
-4. No hashtags, no emojis, no over the top marketing words.
-5. Write in the language the customer picked.
-
-The randomness setting is a little high on purpose, so two customers who pick the same options still get different wording.
-
-To switch to another model later, change the `OPENAI_MODEL` setting in Render. No code changes are needed.
-
-
-## 5. Architecture
-
-### How the pieces connect
-
-```
- Customer's phone
-       |
-       |  1. Scans QR code on the standee
-       v
- +-------------------------------------------+
- |  Review Bot app (Node.js on Render)       |
- |                                           |
- |  /r/<shop>        review page             |
- |  /standee/<shop>  printable standee       |
- |  /qr/<shop>.png   QR code image           |
- |  /api/business    shop settings for page  |
- |  /api/generate    asks OpenAI for review  |
- |                                           |
- |  businesses/*.yaml  one file per shop     |
- +-------------------------------------------+
-       |                          |
-       | 2. Sends rating +        | 4. Customer taps
-       |    chosen options        |    "Open Google reviews"
-       v                          v
- +-------------+          +----------------------+
- | OpenAI API  |          | Google review page   |
- | writes the  |          | for that shop        |
- | review (3)  |          | customer pastes and  |
- +-------------+          | posts (5)            |
-                          +----------------------+
-```
-
-### Folder structure
-
-```
-review-bot/
-  server.js             The backend: pages, QR codes, OpenAI call
-  public/
-    review.html         The page customers see on their phone
-  businesses/
-    _TEMPLATE.yaml      Template to copy for a new shop (ignored by the app)
-    chai-corner.yaml    Example: a cafe
-    style-street.yaml   Example: a clothing shop
-  package.json          List of packages the app needs
-  package-lock.json     Exact package versions
-  .env.example          Example of the secret settings file
-  .env                  Your real secret settings (you create this, never upload it)
-  .gitignore            Tells Git which files never to upload
-  README.md             This guide
-```
-
-### Safety built in
-
-1. The OpenAI key stays on the server. Customers never see it.
-2. The app only accepts options that exist in that shop's file, so nobody can trick the AI with their own instructions.
-3. Each phone can generate at most 10 reviews every 10 minutes, so nobody can spam it and use up your OpenAI credit.
-4. If a shop file has a formatting mistake, the app skips that file and prints which line is wrong. The other shops keep working.
-
-
-## 6. Costs
-
-All rupee figures use roughly ₹95 to the US dollar (November 2026). Prices and exchange rates change, so check render.com/pricing and OpenAI's pricing page before quoting anyone.
-
-### The three things you pay for
-
-**Hosting (Render).** Render charges per running app, not per shop and not per review. One app serves every shop.
-
-| Render plan | Monthly cost | What it is like |
-|---|---|---|
-| Hobby workspace | $0 | The account itself. You need nothing more for this project. |
-| Free instance | $0 | Good for testing. The app sleeps after 15 minutes with no visitors, and the next visit takes about a minute to load. |
-| Starter instance | $7 (about ₹665) | Always awake. Recommended once real shops use it. Easily handles dozens of shops. |
-| Standard instance | $25 (about ₹2,375) | Only needed if the app becomes very busy. Most people will never need it. |
-
-**AI (OpenAI).** You pay only for what customers actually use. With `gpt-4o-mini` (about $0.15 per million input tokens and $0.60 per million output tokens), one review uses roughly 250 tokens in and 80 tokens out.
-
-| Usage | Approximate cost |
-|---|---|
-| 1 review | about $0.0001 (less than 1 paisa) |
-| 1 review where the customer taps "Try another" twice | about 3 paisa |
-| 1,000 reviews | about $0.10 (₹10) |
-| 10,000 reviews | about $1 (₹95) |
-| 50,000 reviews | about $5 (₹475) |
-
-OpenAI works on prepaid credit. Adding $5 to start lasts a very long time for this app.
-
-**Physical items (one time, per shop).** These are rough local market prices. Check with a printer near you.
-
-| Item | Rough cost |
-|---|---|
-| Laminated printed QR card | ₹30 to ₹100 |
-| Acrylic table standee with print | ₹150 to ₹400 |
-| NFC sticker for tap-to-review (optional) | ₹30 to ₹60 |
-
-**Optional:** a custom web address such as `reviewbot.in` costs roughly ₹700 to ₹1,200 a year, shared by all shops. It looks more professional but is not needed.
-
-### Cost per shop as you grow
-
-Hosting is one shared bill, so each shop gets cheaper as you add more. This table assumes the Starter plan and a typical local shop with about 20 scans a day (around 600 reviews a month).
-
-| Number of shops | Render per month | OpenAI per month | Total per month | Monthly cost per shop |
-|---|---|---|---|---|
-| 1 | ₹665 | about ₹6 | about ₹670 | about ₹670 |
-| 5 | ₹665 | about ₹30 | about ₹695 | about ₹140 |
-| 10 | ₹665 | about ₹60 | about ₹725 | about ₹73 |
-| 25 | ₹665 | about ₹150 | about ₹815 | about ₹33 |
-
-Add the one time standee cost of roughly ₹200 to ₹450 for each new shop.
-
-### How many reviews one $7 plan can handle
-
-There is no review limit on the plan. Each review is a small, quick job, and most of the time is spent waiting for OpenAI's answer. A rough estimate is several thousand reviews a day, which is far more than 10 or even 50 local shops will produce. In practice, the only cost that grows with usage is OpenAI.
-
-The app also limits each phone to 10 reviews every 10 minutes, so nobody can spam it and burn through the OpenAI credit.
-
-### Pricing idea for selling to shops
-
-The reel that inspired this project sold an AI review standee for ₹399. A simple model that covers costs from the second or third shop onwards is a one time setup fee (for example ₹399 to ₹999, which covers the standee) plus a small monthly fee (for example ₹99 to ₹199 per shop).
-
-
-## 7. Setup on your laptop (from the zip file)
-
-These steps are for Windows. All commands go into the VS Code terminal.
-
-### What to install first
-
-1. **VS Code**: download from code.visualstudio.com and install.
-2. **Node.js**: download the **LTS** version from nodejs.org and install with the default options.
-3. **Git**: download from git-scm.com and install with the default options.
-
-After installing, close and reopen VS Code so it sees the new tools.
-
-### Unzip and open the project
-
-1. Unzip `google-review-bot.zip` into a folder, for example `C:\Users\YourName\Documents\projects`. You will get a folder called `review-bot`.
-2. In VS Code, click **File > Open Folder** and pick the `review-bot` folder itself (the one with `server.js` directly inside it).
-3. Open the terminal with **Terminal > New Terminal**.
-
-Before running any command, check that the terminal line ends with `review-bot>`. If it does not, run `cd review-bot` first.
-
-### Check the tools are installed
-
-```
-node -v
-npm -v
-git --version
-```
-
-Each one should print a version number. If you see "not recognized", restart VS Code. If that does not help, restart the computer.
-
-### Install the packages
-
-```
-npm install
-```
-
-This downloads everything the app needs into a `node_modules` folder.
-
-### Create your secret settings file
-
-```
-Copy-Item .env.example .env
-```
-
-Open `.env` in VS Code. For now it can stay like this:
-
-```
-OPENAI_API_KEY=sk-your-key-here
-OPENAI_MODEL=gpt-4o-mini
-PORT=3000
-```
-
-Without a real key, the app still runs and writes simple template reviews, which is fine for a first test. Section 8 shows how to get a real key.
-
-### Run the app
-
-```
-npm start
-```
-
-You should see:
-
-```
-Loaded 2 business(es): chai-corner, style-street
-Review bot running on port 3000 (QR codes use the address the page is opened from)
-```
-
-Two warnings about missing Google links are normal for the example shops.
-
-Open `http://localhost:3000` in your browser and click a review page to try it. To stop the app, click in the terminal and press **Ctrl + C**.
-
-
-## 8. Create your OpenAI API key
-
-1. Go to **platform.openai.com** and sign up or log in.
-2. Open **Settings > Billing** and add a small amount of prepaid credit. $5 lasts a very long time for this app. Turning on a usage alert or auto recharge here is a good idea, so reviews never stop because the credit ran out.
-3. Open **API keys** and click **Create new secret key**. Give it a name like "review bot".
-4. Copy the key straight away. OpenAI shows it only once. It starts with `sk-`.
-5. Open `.env` in VS Code and paste it after `OPENAI_API_KEY=`, for example `OPENAI_API_KEY=sk-proj-abc123...`, then save.
-6. Restart the app (Ctrl + C, then `npm start`). The line "No OPENAI_API_KEY set" should be gone, and reviews will now be written by AI.
-
-Keep the key secret. Never put it in `.env.example`, never paste it in chat, and never share a screenshot of the `.env` file. If a key is ever exposed, delete it on the API keys page and create a new one.
-
-
-## 9. Put the code on GitHub
-
-### Create an empty repository
-
-1. Go to **github.com/new**.
-2. Give it a name, for example `Google-Review-Bot`.
-3. Choose Private or Public. Private is fine, since Render can still read it.
-4. Leave "Add a README", ".gitignore" and "license" all unticked. The repository must start empty.
-5. Click **Create repository** and copy its URL from the page. It looks like `https://github.com/YourUsername/Google-Review-Bot.git`.
-
-### Upload the code
-
-Run these one at a time in the VS Code terminal:
-
-```
-git init
-git add .
-git status
-```
-
-Check the list that `git status` prints. It must **not** include `.env` or `node_modules`. The `.gitignore` file keeps them out. If either one appears, stop and check that `.gitignore` is in the `review-bot` folder.
-
-If the list looks right:
-
-```
-git commit -m "First version of review bot"
-git branch -M main
-git remote add origin https://github.com/YourUsername/Google-Review-Bot.git
-git push -u origin main
-```
-
-Replace the URL with your own repository URL. A window may ask you to sign in to GitHub the first time.
-
-Refresh the repository page on GitHub. You should see the files, with no `.env` and no `node_modules`.
-
-### If the push is blocked with "Push cannot contain secrets"
-
-This means a real OpenAI key ended up in a file being uploaded, usually `.env.example`. Do **not** click the "allow the secret" link. Instead:
-
-1. Put the placeholder back in `.env.example` (`OPENAI_API_KEY=sk-your-key-here`) and save. Your real key belongs only in `.env`.
-2. Wipe the local history and start again:
-
-```
-Remove-Item -Recurse -Force .git
-git init
-git add .
-git status
-git commit -m "First version of review bot"
-git branch -M main
-git remote add origin https://github.com/YourUsername/Google-Review-Bot.git
-git push -u origin main
-```
-
-
-## 10. Put the app online with Render
-
-Render runs the app on the internet so customers' phones can open it.
-
-### Create the account
-
-1. Go to **render.com** and sign up with **GitHub**.
-2. Allow Render to access your GitHub when asked.
-
-### Create the web service
-
-1. Click **+ New** and choose **Web Service**. Do not choose Static Site, because a static site cannot run the server or call OpenAI.
-2. Under Source Code, choose **GitHub** and pick your repository. If it is not listed, click **Configure account**, choose **Only select repositories**, pick your repository, and save.
-3. Click **Connect**.
-
-### Fill in the settings
-
-| Setting | Value |
-|---|---|
-| Name | `google-review-bot` (becomes part of the web address) |
-| Language | Node |
-| Branch | `main` |
-| Region | Singapore (closest to India) |
-| Root Directory | leave empty |
-| Build Command | `npm install` |
-| Start Command | `npm start` |
-| Instance Type | Free for testing, Starter for real shops |
-
-If Render fills in the Build Command with something else, replace it with just `npm install`.
-
-### Add the environment variables
-
-Scroll to **Environment Variables** and add:
-
-| Key | Value |
-|---|---|
-| `OPENAI_API_KEY` | your OpenAI key |
-| `OPENAI_MODEL` | `gpt-4o-mini` |
-
-Do not add `PORT`. Render sets it itself.
-
-### Deploy
-
-1. Click **Deploy Web Service** and wait 2 to 4 minutes.
-2. When it works, the log shows `Loaded 2 business(es)` and the page shows a green **Live** label.
-3. Copy your web address from the top of the page, for example `https://google-review-bot-abcd.onrender.com`.
-
-### About BASE_URL (optional)
-
-You do not need to set anything for the QR codes. The app builds each QR code from the address the standee page was opened on. Open the standee from your Render address and the QR code points to your Render address.
-
-Only add a `BASE_URL` environment variable if you later use a custom domain (for example `https://reviews.yourshop.in`) and want every QR code to use it. Put the full address with no slash at the end.
-
-Always print standees from the live Render address, never from `http://localhost:3000`. A standee opened on localhost has a QR code that points to your laptop, which phones cannot open.
-
-### Test on your phone
-
-1. Open `https://your-address/standee/chai-corner` on your laptop.
-2. Scan the QR code with your phone. The review page should open.
-3. Pick stars and options and tap "Write my review". You should get an AI written review.
-
-### Upgrading the plan later
-
-Go to **Settings > Instance Type**, pick the new plan and confirm. The web address, settings and printed QR codes all stay the same. Do it at a quiet time, since the app restarts for a minute or two.
-
-Moving to a new Render account or creating a new service **does** change the web address, which breaks printed QR codes. Decide whose account the app lives in before printing any standees.
-
-
-## 11. Add a new business (the template)
-
-### Step 1: Copy the template
-
-1. In VS Code, open the `businesses` folder.
-2. Right click `_TEMPLATE.yaml`, choose Copy, then right click the `businesses` folder and choose Paste.
-3. Rename the copy to the shop's short name, using only small letters, numbers and dashes. Example: `sharma-sweets.yaml`. This becomes the shop's link: `/r/sharma-sweets`.
-
-The file name rule matters. Use only small letters, numbers and dashes. No capital letters, no spaces and no underscores.
-
-| File name | Works? | Why |
-|---|---|---|
-| `shubh-gajra.yaml` | Yes | Small letters and dashes only |
-| `sharma-sweets-2.yaml` | Yes | Numbers are fine |
-| `Shubh_Gajra_Shop.yaml` | No | Has capital letters and underscores |
-| `shubh gajra.yaml` | No | Has a space |
-
-If the name breaks the rule, the app skips the file and the shop's page shows "Business not found". To fix it, rename the file in VS Code (right click, Rename), then push with `git add -A`, `git commit` and `git push`. Git picks up the rename by itself.
-
-The shop's links always match the file name without `.yaml`. For `shubh-gajra.yaml` the links are `/r/shubh-gajra` and `/standee/shubh-gajra`.
-
-The template itself is ignored by the app because its name starts with an underscore.
-
-### Step 2: Fill in the file
-
-Change the text after each colon. Do not change the words before the colon, and keep the same spacing at the start of each line.
-
-| Field | What to put | Example |
-|---|---|---|
-| `name` | Shop name, exactly as customers know it | `Sharma Sweets` |
-| `category` | Type of shop and area. The AI uses this. | `sweet shop in Dadar, Mumbai` |
-| `google_review_link` | The shop's Google review link (see Step 3) | `"https://g.page/r/CbX9aBcD/review"` |
-| `place_id` | Only if there is no review link (see Step 3) | `"ChIJN1t_tDeuEmsRUsoyG83frY4"` |
-| `page: title` | Big heading. Leave `""` to use the shop name. | `""` |
-| `page: subtitle` | Small line under the heading | `Enjoyed your sweets? Tell others in 30 seconds.` |
-| `page: rating_question` | Question above the stars | `How was your visit?` |
-| `page: options_question` | Question above the options | `What did you like? Pick a few` |
-| `page: note_question` | Question above the text box | `What did you buy? (optional)` |
-| `page: note_placeholder` | Grey example text in the box | `e.g. kaju katli for Diwali` |
-| `page: button_text` | Main button | `Write my review` |
-| `page: standee_message` | Line printed on the standee | `Loved our sweets? Tell others on Google.` |
-| `languages` | Languages to offer. The first is the default. | `English`, `Hinglish`, `Hindi`, `Marathi` |
-| `good_points` | 6 to 10 short positive options, 1 to 4 words each | `Fresh sweets`, `Pure ghee taste`, `Neat packing` |
-| `bad_points` | 4 to 6 honest problem options | `Too sweet`, `Long queue`, `Not fresh` |
-
-A few rules that prevent mistakes:
-
-1. Every item in a list starts with two spaces, a dash and a space, like `  - Fresh sweets`.
-2. If a line has a colon (`:`) or a `#` inside the text, put the whole text in double quotes. Example: `subtitle: "Open: 9 to 9"`
-3. Edit the file in VS Code or Notepad, not Word. Word changes quote marks and breaks the file.
-
-The files `chai-corner.yaml` (a cafe) and `style-street.yaml` (a clothing shop) are complete examples. Copy whichever is closest to the new shop.
-
-### Step 3: Get the shop's Google link
-
-The "Open Google reviews" button needs to know which shop to open on Google. Fill in **one** of these two.
-
-**Option A: Google review link (best, needs the shop owner)**
-
-1. The owner signs in to the Google account that manages the shop.
-2. They search the shop's name on Google, or open business.google.com.
-3. They click **Ask for reviews** (sometimes "Get more reviews" or "Share review form") and copy the link.
-4. It looks like `https://g.page/r/CbX9aBcDeFgH12EAE/review`. Put it in `google_review_link` inside double quotes.
-
-**Option B: Place ID (anyone can find it)**
-
-1. Search for **Google Place ID Finder** and open the page on developers.google.com.
-2. Type the shop's name and area into the map's search box and pick the right shop.
-3. Copy the Place ID shown on the map. It starts with `ChIJ`.
-4. Put it in `place_id` inside double quotes, and leave `google_review_link` as `""`.
-
-**Check the link before using it.** Paste the review link into a browser, or for a Place ID open `https://search.google.com/local/writereview?placeid=YOUR_PLACE_ID`. The correct shop's review box should open. Close it without posting.
-
-### Step 4: Test it on your laptop
-
-```
-npm start
-```
-
-The terminal should list the new shop in "Loaded ... business(es)". If it says "Skipping sharma-sweets.yaml", read the message. It names the line with the mistake. Fix it, then press Ctrl + C and run `npm start` again.
-
-Open `http://localhost:3000/r/sharma-sweets` and try the full flow, including the Google button.
-
-### Step 5: Publish it
-
-Press Ctrl + C to stop the app, then:
-
-```
-git add -A
-git commit -m "Add Sharma Sweets"
-git push
-```
-
-Render updates the live app within a couple of minutes.
-
-### Step 6: Print the standee
-
-1. Open `https://your-address/standee/sharma-sweets`.
-2. Scan the QR code with your phone and run through the whole flow once more on the live site.
-3. Print the page (Ctrl + P), or download just the QR image from `https://your-address/qr/sharma-sweets.png` and send it to a printer for a proper acrylic standee.
-4. For NFC, write the link `https://your-address/r/sharma-sweets` onto an NTAG213 sticker using the free **NFC Tools** app on your phone.
-
-Once printed, the QR code never needs to change. To change the shop's options later, edit its file and push again. The same standee keeps working.
-
-
-## 12. Updating the app later
-
-Every change follows the same three commands:
-
-```
-git add -A
-git commit -m "Describe what you changed"
-git push
-```
-
-Render redeploys on its own after each push. There is nothing to click on Render.
-
-| Task | What to do |
-|---|---|
-| Add a shop | Add a new file in `businesses`, then push |
-| Change a shop's options or text | Edit its file, then push |
-| Remove a shop | Delete its file, then push. Its page and QR code stop working. |
-| Change the AI model | Change `OPENAI_MODEL` in Render's Environment settings |
-| Change the OpenAI key | Change `OPENAI_API_KEY` in Render, and in `.env` on your laptop |
-
-
-## 13. Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| `npm` says "Could not read package.json" | The terminal is in the wrong folder. Run `cd review-bot`. |
-| "Cannot find module" when starting | Run `npm install` inside the `review-bot` folder. |
-| "Port 3000 already in use" | The app is already running in another terminal. Press Ctrl + C there. |
-| App says "Loaded 0 business(es)" | The `businesses` folder is missing or in the wrong place. It must sit next to `server.js`. |
-| "Skipping something.yaml" | That file has a mistake. The message names the line. Check spacing, dashes and quotes. |
-| Page says "Business not found" | The link does not match a shop file, or the file was skipped. Check that the part after `/r/` or `/standee/` is exactly the file name without `.yaml`, that the file name uses only small letters, numbers and dashes, and that Render has finished redeploying after your push. |
-| `git mv` says "bad source" | The file was already renamed in VS Code. Skip `git mv` and just run `git add -A`, then commit and push. |
-| Google shows a 404 error | The shop has no real `google_review_link` or `place_id` yet, or it was copied wrong. |
-| QR code opens localhost or nothing on the phone | The standee was opened on `localhost`. Open it from your live Render address instead, press Ctrl + F5 to refresh, and scan again. |
-| Reviews say "Could not write the review right now" | OpenAI credit has run out, or the key is wrong. Check Billing and API keys on platform.openai.com, and check the Render logs. |
-| Page takes a minute to load | The free Render plan was asleep. Upgrade to Starter for real shops. |
-| Git says "remote origin already exists" | Run `git remote set-url origin YOUR_REPO_URL` |
-| Git says "Author identity unknown" | Run `git config --global user.name "Your Name"` and `git config --global user.email "your@email.com"`, then commit again. |
-| Push blocked: "Push cannot contain secrets" | See the end of section 9. |
-
-
-## 14. Common questions
-
-**Can the review be pasted into Google automatically?**
-No. Google's review link only opens an empty review box, and there is no way to send text into it. Browsers also block one website from typing into another website's text box, for security. That is why every product like this, including paid ones, asks the customer to paste. The app makes this as easy as possible: it copies the review, shows three numbered steps (tap the stars, long press and Paste, tap Post), and opens Google only when the customer taps "Open Google reviews".
-
-**Can I test the Google button without posting a review?**
-Yes. Go through the flow, tap "Open Google reviews", check that the right shop's review box opens, then close it without posting. Do not post test reviews. Reviews from the owner, staff or someone who is not a real customer break Google's rules and can be removed.
-
-**Do I need a separate app or Render plan for each shop?**
-No. One app and one Render plan serve every shop. Each shop is just one file in the `businesses` folder.
-
-**Will printed QR codes stop working if I change a shop's options?**
-No. The QR code only holds the shop's link. Edit the shop's file and push as often as you like. The QR code changes only if the file name, the Render web address or the Render account changes.
-
-**Can I see which shop got how many reviews?**
-Not yet. The app does not store anything. Tracking scans per shop could be added later.
-
-## 15. Google's review rules
-
-Google removes reviews, and can penalise a shop's listing, if review rules are broken. The app is built to stay within them, and it should stay that way.
-
-1. **No review gating.** Every customer, happy or unhappy, must be able to post on Google. Never hide the Google button for low ratings.
-2. **No rewards for reviews.** Shops must not offer discounts, freebies or anything else in exchange for a review.
-3. **Real customers only.** Staff and owners should not post reviews for their own shop.
-4. **The customer stays in control.** The AI only writes about what the customer picked, and the customer can edit everything before posting.
-
-Explain these rules to every shop owner before giving them a standee.
+| `app/` | The Gradio demo app |
+| `investigator/` | The 12 stages, the LangGraph graph, the command line, the model client and prompts |
+| `catalog/` | The 21 causes |
+| `datagen/` | The synthetic data generator |
+| `evaluation/` | Scoring against the answer keys, the shortcuts, the reports |
+| `tests/` | 162 tests (offline) and 3 live tests (`RUN_LIVE=1`) |
+| `config.yaml` | Every threshold and setting |
+| `data/`, `ground_truth/` | Built by `python -m datagen.generate` |
+| `outputs/`, `cache/` | Saved briefs, traces, evaluation reports and cached model answers |
