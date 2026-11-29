@@ -109,16 +109,21 @@ def brief_header(state: dict) -> str:
         out += pill(f"Second look taken (first pass {state['first_pass']['confidence']})", "#4F5560", "#EEEEE9")
     kept = [x for x in sc.causes if x.kept and x.share > 0]
     palette = [TEAL, AMBER, "#5A6ACF", "#7A4E9C"]
-    segs = []
-    for n, x in enumerate(kept):
-        segs.append(f'<div style="width:{x.share * 100:.1f}%;background:{palette[n % 4]};padding:0 8px;'
-                    f'white-space:nowrap;overflow:hidden;color:#fff">{esc(x.name)} {x.share:.0%}</div>')
+    parts = [(x.name, x.share, palette[n % 4]) for n, x in enumerate(kept)]
     if sc.unexplained_share and sc.unexplained_share > 0.005:
-        segs.append(f'<div style="width:{sc.unexplained_share * 100:.1f}%;background:#B8BAB3;padding:0 8px;'
-                    f'white-space:nowrap;overflow:hidden;color:#fff">Unexplained {sc.unexplained_share:.0%}</div>')
-    if segs:
-        out += ('<div style="display:flex;height:28px;line-height:28px;border-radius:6px;overflow:hidden;'
-                'font-size:12px;font-weight:600;color:#fff;margin-top:6px">' + "".join(segs) + "</div>")
+        parts.append(("Unexplained", sc.unexplained_share, "#B8BAB3"))
+    if parts:
+        # The bar shows the shares; the names sit in a key underneath, so a thin slice
+        # (a 2% unexplained part, say) never has its label cut off.
+        segs = "".join(f'<div title="{esc(name)} {share:.0%}" style="width:{share * 100:.2f}%;background:{colour}"></div>'
+                       for name, share, colour in parts)
+        key = "".join(f'<span style="display:inline-flex;align-items:center;gap:6px;margin:0 16px 0 0">'
+                      f'<span style="width:12px;height:12px;border-radius:3px;background:{colour};display:inline-block">'
+                      f'</span>{esc(name)} {share:.0%}</span>' for name, share, colour in parts)
+        out += ('<div style="display:flex;height:16px;border-radius:6px;overflow:hidden;margin-top:6px">'
+                + segs + '</div>'
+                + f'<div style="display:flex;flex-wrap:wrap;font-size:13px;font-weight:600;color:{INK};'
+                  f'margin-top:8px">' + key + '</div>')
     elif sc.best_lead:
         out += f'<div style="font-size:14px;margin-top:6px">No cause was kept. Best lead: <b>{esc(sc.best_lead)}</b></div>'
     return out

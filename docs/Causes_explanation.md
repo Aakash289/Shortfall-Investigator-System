@@ -1,6 +1,6 @@
 # Causes explanation: the 21 causes the system can find
 
-A shortfall means a well produced less than its forecast. This document explains every cause the system knows, in plain words: what it is, which wells it can hit, what it looks like in the data, which records point to it, and what the brief tells the engineer to check in the field.
+A shortfall means a well produced less than its forecast. This document explains every cause the system knows, in plain words: what it is, which wells it can hit, what it looks like in the data, which records point to it, and the field check that would confirm it. When the evidence for the leading cause is not strong enough, the confidence section names this check as what would raise the confidence.
 
 ## How the system uses this list
 
@@ -48,7 +48,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: all drop to near zero together; hours run: falls to zero or near zero; tubing pressure: falls toward line pressure; casing pressure: rises slowly as fluid level climbs
 - **Records that point to it:** Notes about trips, overload or no restart, corrective work order to pull the pump
 - **How it recovers:** Only after the pump is pulled and replaced, usually 2 to 5 days
-- **What the brief suggests checking:** An electrical test on the ESP motor and cable, or pulling the pump
+- **Field check to confirm it:** An electrical test on the ESP motor and cable, or pulling the pump
 
 ### 2. Rod pump failure
 
@@ -59,7 +59,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: oil and water drop, gas may hold up; hours run: zero after a rod part, normal during gradual wear; tubing pressure: falls toward line pressure when stopped; casing pressure: rises slowly as fluid builds up
 - **Records that point to it:** Notes about the unit, a down well or waiting on a rig, corrective work order
 - **How it recovers:** After a rig repairs the rods or pump, usually 2 to 7 days
-- **What the brief suggests checking:** A dynamometer card and fluid level shot, or pulling the rods
+- **Field check to confirm it:** A dynamometer card and fluid level shot, or pulling the rods
 
 ### 3. Gas lift problem
 
@@ -70,7 +70,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: liquid drops, produced gas may jump or fall; hours run: usually normal; tubing pressure: becomes erratic; casing pressure: drops if injection is lost, stays high if a valve is stuck
 - **Records that point to it:** Notes about injection gas or erratic flow, work order on the gas lift system
 - **How it recovers:** After injection is restored or the valve is replaced
-- **What the brief suggests checking:** Checking the injection gas rate and pressure, and the gas lift valves
+- **Field check to confirm it:** Checking the injection gas rate and pressure, and the gas lift valves
 
 ### 4. Liquid loading
 
@@ -81,7 +81,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: gas declines and turns erratic, water may stop coming up; hours run: normal, sometimes the well dies and is restarted; tubing pressure: falls and swings; casing pressure: rises steadily, widening the gap with tubing
 - **Records that point to it:** Notes about the well heading, dying or being blown down, work order to swab
 - **How it recovers:** After unloading, swabbing or adding lift
-- **What the brief suggests checking:** A fluid level shot, or unloading the well and watching it recover
+- **Field check to confirm it:** A fluid level shot, or unloading the well and watching it recover
 
 ### 5. Water breakthrough
 
@@ -92,7 +92,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: water cut climbs, oil falls, total liquid stays roughly flat; hours run: normal; tubing pressure: roughly unchanged; casing pressure: roughly unchanged
 - **Records that point to it:** Well test showing higher water, notes about more water hauling
 - **How it recovers:** No quick fix, may need a water shut-off job
-- **What the brief suggests checking:** A well test with a water cut sample
+- **Field check to confirm it:** A well test with a water cut sample
 
 ### 6. Scale buildup
 
@@ -103,7 +103,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: all phases slide down 1 to 3 percent a day; hours run: normal; tubing pressure: sags slowly; casing pressure: roughly unchanged or creeps up
 - **Records that point to it:** Few or no notes at first, later a work order for acid or chemical treatment
 - **How it recovers:** After an acid job or scale inhibitor treatment
-- **What the brief suggests checking:** A scale sample or a trial acid treatment
+- **Field check to confirm it:** A scale sample or a trial acid treatment
 
 ### 7. Paraffin (wax)
 
@@ -114,7 +114,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: oil and gas slide down; hours run: normal; tubing pressure: sags slowly, may rise upstream of the restriction; casing pressure: roughly unchanged
 - **Records that point to it:** Notes about cold weather or wax, work order for hot oil
 - **How it recovers:** After a hot oil job or wax cutting
-- **What the brief suggests checking:** A wax sample or a hot oil run
+- **Field check to confirm it:** A wax sample or a hot oil run
 
 ### 8. Sand or debris plugging
 
@@ -125,7 +125,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: all drop, sometimes sharply; hours run: normal or falls if the pump sticks; tubing pressure: erratic; casing pressure: roughly unchanged
 - **Records that point to it:** Notes about sand at the choke or a stuck pump, cleanout work order
 - **How it recovers:** After a cleanout
-- **What the brief suggests checking:** Checking the choke and flowline for sand, and a cleanout
+- **Field check to confirm it:** Checking the choke and flowline for sand, and a cleanout
 
 ### 9. Faster natural decline
 
@@ -136,7 +136,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: smooth decline steeper than forecast; hours run: normal; tubing pressure: declines slowly with rate; casing pressure: declines slowly
 - **Records that point to it:** No events or work orders, recent well tests trend down
 - **How it recovers:** None, the forecast needs updating
-- **What the brief suggests checking:** A new well test and a refit of the decline curve
+- **Field check to confirm it:** A new well test and a refit of the decline curve
 
 ## Shared equipment, weather and the buyer
 
@@ -149,7 +149,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: all wells on the battery drop the same day; hours run: may stay reported as normal while wells are held back; tubing pressure: rises as back pressure builds; casing pressure: rises slightly
 - **Records that point to it:** Battery compressor status tripped, notes about the compressor, sometimes a work order
 - **How it recovers:** Hours to a day after the equipment restarts
-- **What the brief suggests checking:** The compressor and battery alarm logs
+- **Field check to confirm it:** The compressor and battery alarm logs
 
 ### 11. Power outage
 
@@ -160,7 +160,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: all drop together on affected wells; hours run: falls by the outage hours; tubing pressure: falls toward line pressure while stopped; casing pressure: rises slightly while stopped
 - **Records that point to it:** Event on the feeder, shift notes about power, sometimes a restart work order
 - **How it recovers:** Most wells restart within hours of power returning
-- **What the brief suggests checking:** The utility's outage report for the feeder
+- **Field check to confirm it:** The utility's outage report for the feeder
 
 ### 12. Gathering line or separator constraint
 
@@ -171,7 +171,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: several wells on the line drop by a similar share; hours run: normal; tubing pressure: rises along with line pressure; casing pressure: rises slightly
 - **Records that point to it:** Notes about high line pressure, work order to pig or clear the line
 - **How it recovers:** After the restriction is cleared or the line is pigged
-- **What the brief suggests checking:** A gathering line pressure survey
+- **Field check to confirm it:** A gathering line pressure survey
 
 ### 13. Hydrates or freezing
 
@@ -182,7 +182,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: gas drops sharply on several gas wells in one area; hours run: may fall if wells are shut in; tubing pressure: rises behind the plug; casing pressure: rises
 - **Records that point to it:** Weather event in the area, notes about freezing or methanol
 - **How it recovers:** When it warms up or methanol is injected, usually 1 to 2 days
-- **What the brief suggests checking:** Checking for freezing at the wellhead and the methanol injection
+- **Field check to confirm it:** Checking for freezing at the wellhead and the methanol injection
 
 ### 14. Weather blocking access
 
@@ -193,7 +193,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: several wells in the area stay down longer than usual; hours run: lower than usual for a few days; tubing pressure: depends on the underlying small problem; casing pressure: depends on the underlying small problem
 - **Records that point to it:** Weather event in the area, notes about roads or access
 - **How it recovers:** Slow, as crews catch up after the storm
-- **What the brief suggests checking:** Confirming with the crew which wells they could not reach
+- **Field check to confirm it:** Confirming with the crew which wells they could not reach
 
 ### 15. Buyer curtailment
 
@@ -204,7 +204,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: gas cut across the field, oil may be fine; hours run: wells choked back or partly shut in; tubing pressure: rises on choked-back gas wells; casing pressure: rises
 - **Records that point to it:** Curtailment event for the field, notes about choking back
 - **How it recovers:** When the buyer lifts the restriction
-- **What the brief suggests checking:** The gas buyer's cutback notice
+- **Field check to confirm it:** The gas buyer's cutback notice
 
 ## Planned or deliberate
 
@@ -217,7 +217,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: zero or near zero for the planned days; hours run: zero for the planned days; tubing pressure: oil wells fall, gas wells build up when shut in; casing pressure: builds up
 - **Records that point to it:** Planned event in the calendar, notes about the shutdown, preventive work order
 - **How it recovers:** On the planned end date
-- **What the brief suggests checking:** The shutdown permit and when it really started and ended
+- **Field check to confirm it:** The shutdown permit and when it really started and ended
 
 ### 17. Choke change
 
@@ -228,7 +228,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: a step down the day the choke changes; hours run: normal; tubing pressure: steps up as the choke closes; casing pressure: rises slightly
 - **Records that point to it:** Choke value changes in daily data, a note saying choked back
 - **How it recovers:** None needed, it is intentional
-- **What the brief suggests checking:** Confirming the choke setting at the wellhead
+- **Field check to confirm it:** Confirming the choke setting at the wellhead
 
 ### 18. Offset frac shut-in
 
@@ -239,7 +239,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: zero for days to weeks; hours run: zero; tubing pressure: builds up while shut in; casing pressure: builds up
 - **Records that point to it:** Notes about shut in for offset frac, sometimes a planned event
 - **How it recovers:** Put back on production after the frac
-- **What the brief suggests checking:** Confirming the shut-in with the completions team
+- **Field check to confirm it:** Confirming the shut-in with the completions team
 
 ## Not a real loss (only on paper)
 
@@ -252,7 +252,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: gap to forecast grows smoothly, actual decline looks normal; hours run: normal; tubing pressure: normal; casing pressure: normal
 - **Records that point to it:** Old forecast creation date, healthy recent well tests
 - **How it recovers:** None needed, the forecast needs updating
-- **What the brief suggests checking:** A new well test and a refit of the forecast
+- **Field check to confirm it:** A new well test and a refit of the forecast
 
 ### 20. Allocation error
 
@@ -263,7 +263,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: healthy wells on the battery look short by a similar share; hours run: normal on the healthy wells, wrongly reported as normal on the down well; tubing pressure: normal on healthy wells, at line pressure on the down well; casing pressure: normal
 - **Records that point to it:** Note about the down neighbour, healthy well tests, battery total that no single well explains
 - **How it recovers:** When the downtime is recorded and allocation is rerun
-- **What the brief suggests checking:** A well test on the wells at the battery, and the downtime records
+- **Field check to confirm it:** A well test on the wells at the battery, and the downtime records
 
 ### 21. Meter or data fault
 
@@ -274,7 +274,7 @@ A shortfall means a well produced less than its forecast. This document explains
 - **What it looks like in the data:** Volumes: reported volume drops to zero or freezes at one value; hours run: normal; tubing pressure: normal, showing the well is flowing; casing pressure: normal
 - **Records that point to it:** Notes about the meter, a work order on the meter, healthy well test
 - **How it recovers:** When the meter is fixed
-- **What the brief suggests checking:** A meter check or calibration
+- **Field check to confirm it:** A meter check or calibration
 
 ## Causes that are easy to confuse
 
