@@ -295,6 +295,10 @@ Of 306 boe lost: ESP failure 69% (211 boe); Power outage 31% (96 boe).
 
 After this come the confidence checklist, the next steps, the similar past cases, a line on what code checked and, if review was on, the engineer's decision.
 
+### The brief as a PDF: `outputs/briefs/W-112_20260315.pdf`
+
+The same brief, laid out on A4 pages by `investigator/brief_pdf.py` and saved beside the Markdown at the same moment. It has the headline in dark blue, each section title with a thin rule under it, the causes table with a dark header row, indented bullet and numbered lists, a red warning box at the top if the engineer rejected the brief, and "Shortfall Investigator System · Page N of M" at the foot of every page. The app offers it first in the download box.
+
 ### The trace: `outputs/traces/W-112_20260315.json`
 
 Everything behind the brief: every stage's full output, every model call, the checks, the review, and speed, tokens and cost. A shortened excerpt:

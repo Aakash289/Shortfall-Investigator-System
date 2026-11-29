@@ -54,7 +54,7 @@ The main idea of the design: **code makes every decision, and the AI models only
 | Typer | The command line |
 | Gradio | The demo app |
 | fpdf2 | The brief as a PDF |
-| pytest | 165 tests, plus 3 live tests that call the real models |
+| pytest | 166 tests, plus 3 live tests that call the real models |
 
 All versions are in `requirements.txt`.
 
@@ -71,7 +71,7 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env          # then open .env and paste your ANTHROPIC_API_KEY
 python -m datagen.generate           # builds the two databases and answer keys, about 20 seconds
-python -m pytest                     # 165 passed, 3 skipped
+python -m pytest                     # 166 passed, 3 skipped
 ```
 
 **Mac or Linux**
@@ -102,7 +102,7 @@ It opens in your browser.
 
    ![Morning list tab](Screenshots_of_the_Agent/1_morning_list.png)
 
-2. **Investigation:** press Investigate. The 12 stages light up as they finish, then the brief appears with its confidence and loss split. With review on, choose Approve, Approve with a correction, or Reject; the brief and trace are then saved and offered as downloads. Below, W-046: buyer curtailment across the Dry Fork field, High confidence.
+2. **Investigation:** press Investigate. The 12 stages light up as they finish, then the brief appears with its confidence and loss split. With review on, choose Approve, Approve with a correction, or Reject; the brief (as PDF and Markdown) and the trace are then saved and offered as downloads. Below, W-046: buyer curtailment across the Dry Fork field, High confidence.
 
    ![Investigation tab: the brief and the review panel](Screenshots_of_the_Agent/2_investigation_brief.png)
 
@@ -172,7 +172,7 @@ flowchart TB
     S11["11 Brief<br/>write it up for the engineer<br/>Claude Sonnet"]
     S12["12 Validation<br/>check the brief against the findings"]
     K(["Engineer approves, corrects or rejects"])
-    L[("Saved brief and trace")]
+    L[("Saved brief (PDF and Markdown) and trace")]
     M["Evaluation<br/>compare answers with the answer keys"]
 
     A --> B --> C --> S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> S10
@@ -275,7 +275,7 @@ What I would do with another week, and what I chose not to build, is in [`docs/N
 | `catalog/` | The 21 causes |
 | `datagen/` | The synthetic data generator |
 | `evaluation/` | Scoring against the answer keys, the shortcuts, the reports |
-| `tests/` | 165 tests (offline) and 3 live tests (`RUN_LIVE=1`) |
+| `tests/` | 166 tests (offline) and 3 live tests (`RUN_LIVE=1`) |
 | `docs/` | The guides and diagrams listed below |
 | `Screenshots_of_the_Agent/` | Screenshots of the app's four tabs, used in this README |
 | `config.yaml` | Every threshold and setting |

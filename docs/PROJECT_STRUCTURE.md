@@ -21,12 +21,12 @@ flowchart TB
     ROOT --> DATA
 
     APP["<b>app/</b><br/>__main__.py<br/>ui.py<br/>views.py<br/>data.py"]
-    INV["<b>investigator/</b><br/>intake.py, reality_check.py, scoping.py,<br/>context.py, note_reading.py, candidates.py,<br/>evidence.py, contradictions.py, scoring.py,<br/>confidence.py, brief.py, validate.py<br/>graph.py, cli.py, __main__.py, detector.py,<br/>causes.py, costs.py, db.py, models.py,<br/>config.py, past_cases.py, pipeline.py, run_stages.py"]
+    INV["<b>investigator/</b><br/>intake.py, reality_check.py, scoping.py,<br/>context.py, note_reading.py, candidates.py,<br/>evidence.py, contradictions.py, scoring.py,<br/>confidence.py, brief.py, validate.py,<br/>brief_pdf.py, graph.py, cli.py, __main__.py,<br/>detector.py, causes.py, costs.py, db.py,<br/>models.py, config.py, past_cases.py,<br/>pipeline.py, run_stages.py"]
     LLM["<b>llm/</b><br/>client.py<br/>prompts.py"]
     PRM["<b>prompts/</b><br/>note_reader.md<br/>contradiction_checker.md<br/>brief_writer.md"]
     GEN["<b>datagen/</b><br/>generate.py, world.py,<br/>production.py, forecasts.py,<br/>scenarios.py, records.py,<br/>notes.py, past_cases.py,<br/>phrase_bank.yaml"]
     EVAL["<b>evaluation/</b><br/>run.py<br/>metrics.py<br/>baselines.py"]
-    TST["<b>tests/</b><br/>fakes.py and 17 test files:<br/>test_app, test_brief, test_catalog,<br/>test_candidates_evidence, test_contradictions,<br/>test_detector, test_evaluation, test_forecasts,<br/>test_generate, test_graph, test_llm_and_notes,<br/>test_notes_and_past_cases, test_production,<br/>test_records, test_scoring_confidence,<br/>test_stages_1_to_4, test_world"]
+    TST["<b>tests/</b><br/>fakes.py and 18 test files:<br/>test_app, test_brief, test_brief_pdf,<br/>test_catalog, test_candidates_evidence,<br/>test_contradictions,<br/>test_detector, test_evaluation, test_forecasts,<br/>test_generate, test_graph, test_llm_and_notes,<br/>test_notes_and_past_cases, test_production,<br/>test_records, test_scoring_confidence,<br/>test_stages_1_to_4, test_world"]
 
     CODE --> APP
     CODE --> INV

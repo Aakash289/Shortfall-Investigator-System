@@ -236,7 +236,7 @@ All six pass: High. One fails: Medium. Two or more fail, or nothing was kept: Lo
 - **Fixed:** a cause that was not kept is removed and a missing one added; a wrong share is replaced; an unknown record ID is removed; a confidence level that does not match is corrected.
 - **Flagged at the top of the brief:** a number or date that appears nowhere in the findings, or a paper loss whose headline does not say so.
 
-Then the brief and the full trace are saved.
+Then the brief and the full trace are saved. The brief is saved twice: as Markdown, and as an A4 PDF beside it (`investigator/brief_pdf.py`), ready to download, print or email.
 
 **W-112:** 4 record IDs and 22 numbers checked, no problems.
 
@@ -267,7 +267,7 @@ The stages run as a LangGraph graph (`investigator/graph.py`), so the path can b
 
 ## 8. What comes out: the brief and the trace
 
-**The brief**, saved in `outputs/briefs/W-112_20260315.md`:
+**The brief**, saved in `outputs/briefs/W-112_20260315.md`, with the same brief as a PDF in `outputs/briefs/W-112_20260315.pdf`:
 
 | Part | For W-112 |
 |---|---|
@@ -316,7 +316,7 @@ Start it with `python -m app`. It opens in the browser, with the title "Shortfal
 | The brief | The full brief, as in section 8 |
 | Checked by code | How many record IDs and numbers Stage 12 checked, model calls, and the time taken |
 | Engineer review | Approve, Approve with a correction (text needed) or Reject, then Save my decision. Nothing is saved until then |
-| Saved brief and trace | Download buttons for the two files |
+| Download: brief (PDF and Markdown) and trace | Download buttons for the three files: the PDF first, then the Markdown brief and the JSON trace |
 | Speed, tokens and cost | One row per stage: seconds, model calls, calls from the cache, input and output tokens, cost in dollars, and a total. Cached calls cost nothing, and the engineer's review time is not counted |
 
 ### Tab 3: Evidence and trace
