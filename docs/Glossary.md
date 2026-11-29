@@ -148,6 +148,6 @@ One line for each term used in the project, grouped by topic and in alphabetical
 | LangGraph | The library that runs the stages as a graph with branches and a review pause |
 | Mermaid | A text format for diagrams that GitHub draws as pictures |
 | Pydantic | The library that defines the shape of every stage's result and model answer |
-| pytest | The tool that runs the 162 code tests |
+| pytest | The tool that runs the 165 code tests |
 | Token | A small piece of text the models read or write; costs are charged per million tokens |
 | `.venv` | The virtual environment holding this project's installed packages |

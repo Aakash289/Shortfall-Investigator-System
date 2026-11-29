@@ -149,7 +149,8 @@ def validate_brief(form: BriefForm, findings: str, known_ids: set[str], scores: 
 
 
 def save_trace(stages: dict, run_info: dict, brief_markdown: str, out_dir: Path | None = None) -> tuple[Path, Path]:
-    """Write the full trace (JSON) and the brief (Markdown). Returns both paths."""
+    """Write the full trace (JSON) and the brief (Markdown, plus a PDF copy beside it).
+    Returns the trace and Markdown paths; the PDF has the same name ending in .pdf."""
     out_dir = out_dir or ROOT / "outputs"
     stem = f"{run_info['well_id']}_{run_info['as_of'].replace('-', '')}"
     traces, briefs = out_dir / "traces", out_dir / "briefs"
@@ -169,4 +170,9 @@ def save_trace(stages: dict, run_info: dict, brief_markdown: str, out_dir: Path 
     tpath, bpath = traces / f"{stem}.json", briefs / f"{stem}.md"
     tpath.write_text(json.dumps(body, indent=1, default=str), encoding="utf-8")
     bpath.write_text(brief_markdown, encoding="utf-8")
+    try:                                    # the PDF is a convenience: it never stops a run
+        from investigator.brief_pdf import markdown_to_pdf
+        markdown_to_pdf(brief_markdown, bpath.with_suffix(".pdf"))
+    except Exception:
+        bpath.with_suffix(".pdf").unlink(missing_ok=True)
     return tpath, bpath

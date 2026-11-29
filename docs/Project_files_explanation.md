@@ -53,6 +53,7 @@ The 12 stages, the graph that runs them, the command line and the model client.
 | `confidence.py` | 10 | Runs the six-point checklist on the leading cause and gives High, Medium or Low, with a sentence per check and the field check that would raise it | Confidence is a checklist an engineer can argue with, not a feeling |
 | `brief.py` | 11 | Gathers the findings into one block, asks Claude Sonnet to fill in the brief, lays it out as Markdown; writes a plain brief in code if the model cannot be reached | The brief is what the engineer reads; the model only words what code has already worked out |
 | `validate.py` | 12 | Checks every cause, share, record ID and number in the brief against the findings, fixes what it can, flags the rest, and saves the brief and trace | Nothing reaches the engineer without being checked |
+| `brief_pdf.py` | 12 | Lays the saved brief out as an A4 PDF (headings, lists, tables, the rejected warning) with fpdf2, written beside the Markdown | Engineers print and email briefs; a PDF needs no Markdown viewer |
 | `past_cases.py` | after 11 | Finds up to 3 similar solved cases from the 150 past cases, by well type, lift, scope, shape, phases and pressure trends | A reminder for the engineer of how similar problems were fixed; never adds points to a cause |
 
 ### Running the stages
@@ -119,7 +120,7 @@ Builds both databases and the answer keys with `python -m datagen.generate`, fro
 | `metrics.py` | Scores one answer against its answer key: main cause, every cause, loss split, scope, real or paper, red herrings, contradictions, invented IDs, start, shape, cost | The answer key is read only here, never by the investigator |
 | `baselines.py` | Three shortcuts to beat: most common cause, rule of thumb, nearest past case | Shows what the investigator adds over a simple guess |
 
-## `tests/`: 162 offline tests and 3 live ones
+## `tests/`: 165 offline tests and 3 live ones
 
 | File | What it checks |
 |---|---|
@@ -135,6 +136,7 @@ Builds both databases and the answer keys with `python -m datagen.generate`, fro
 | `test_brief.py` | Stages 11 and 12, the trace and similar past cases (one live test) |
 | `test_graph.py` | The three graph branches, the review answers and the command line |
 | `test_evaluation.py` | The evaluation scoring, shortcuts and report |
+| `test_brief_pdf.py` | The brief as a PDF: every Markdown shape, symbol swaps, and the PDF saved beside the brief |
 | `test_app.py` | The app's data, views, review flow, date range and the speed and cost table |
 
 Why tests matter here: the walkthrough asks you to change code. Running `python -m pytest` after a change shows at once whether anything else broke. The live tests run only with `RUN_LIVE=1`, so normal test runs cost nothing.
@@ -154,6 +156,6 @@ Why tests matter here: the walkthrough asks you to change code. Running `python 
 | `data/` (your machine only) | `practice.duckdb` and `heldout.duckdb`, each with 9 tables: wells, daily production, forecasts, shift notes, work orders, events, well tests, battery daily totals, past cases | The synthetic field the investigator works on; rebuilt by `python -m datagen.generate` |
 | `ground_truth/` (your machine only) | `practice.json` and `heldout.json`: the true causes and shares for each planted scenario | Read only by the evaluation |
 | `cache/` (your machine only) | One JSON file per model answer, named by prompt and a key made from the model, prompt version and input | Repeat runs are instant, free and identical |
-| `outputs/briefs/` (your machine only) | `<well>_<date>.md`: each brief as the engineer reads it, with the review decision | The result of an investigation |
+| `outputs/briefs/` (your machine only) | `<well>_<date>.md`: each brief as the engineer reads it, with the review decision, plus the same brief as `<well>_<date>.pdf` | The result of an investigation |
 | `outputs/traces/` (your machine only) | `<well>_<date>.json`: every stage's output, every model call, the checks, and speed, tokens and cost | Lets anyone see exactly how an answer was reached |
 | `outputs/eval/` | `practice_report.md`, `heldout_report.md` and their CSV and summary files (kept in git); per-scenario traces in subfolders (your machine only) | The proof, readable without paying for a new run |

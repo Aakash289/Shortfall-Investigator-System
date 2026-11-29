@@ -33,6 +33,7 @@ The main idea of the design: **code makes every decision, and the AI models only
     - **Low:** two or more checks fail, or no cause was strong enough to keep; treat it as a lead and confirm in the field. It gives a best lead instead of a guess.
 - **Second look.** When confidence comes back Low, it looks again over 30 days of records, once.
 - **Engineer review.** Optionally pauses for the engineer to approve, approve with a correction, or reject the brief before it is saved.
+- **Brief as a PDF.** Every saved brief is also written as a PDF beside the Markdown, ready to download from the app, print or email.
 - **Full trace.** Every stage's output, every model call (model, prompt version, tokens, seconds, cost) and every check, saved as JSON next to the brief.
 - **Speed, tokens and cost per stage**, shown in the app and saved in the trace.
 - **Evaluation.** Scores the system against answer keys on 60 planted scenarios, against three simple shortcuts, with a held-back set that was never used for tuning.
@@ -52,7 +53,8 @@ The main idea of the design: **code makes every decision, and the AI models only
 | PyYAML, python-dotenv | Settings (`config.yaml`, `catalog/causes.yaml`) and the API key (`.env`) |
 | Typer | The command line |
 | Gradio | The demo app |
-| pytest | 162 tests, plus 3 live tests that call the real models |
+| fpdf2 | The brief as a PDF |
+| pytest | 165 tests, plus 3 live tests that call the real models |
 
 All versions are in `requirements.txt`.
 
@@ -69,7 +71,7 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env          # then open .env and paste your ANTHROPIC_API_KEY
 python -m datagen.generate           # builds the two databases and answer keys, about 20 seconds
-python -m pytest                     # 162 passed, 3 skipped
+python -m pytest                     # 165 passed, 3 skipped
 ```
 
 **Mac or Linux**
@@ -142,7 +144,7 @@ Reports go to `outputs/eval/`: a readable report, one CSV row per scenario, a JS
 
 **Offline mode, with no API key:** set `SHORTFALL_OFFLINE=1` before starting the app (`$env:SHORTFALL_OFFLINE="1"` in PowerShell), or add `--offline` to the evaluation. Keyword stand-ins replace the models, so results differ from the live ones.
 
-**Where the results go:** `outputs/briefs/<well>_<date>.md` and `outputs/traces/<well>_<date>.json`. Model answers are cached in `cache/`, so a repeat run is instant, free and identical.
+**Where the results go:** `outputs/briefs/<well>_<date>.md` (with a PDF copy, `<well>_<date>.pdf`) and `outputs/traces/<well>_<date>.json`. Model answers are cached in `cache/`, so a repeat run is instant, free and identical.
 
 ## Design, and why I chose it
 
@@ -273,7 +275,7 @@ What I would do with another week, and what I chose not to build, is in [`docs/N
 | `catalog/` | The 21 causes |
 | `datagen/` | The synthetic data generator |
 | `evaluation/` | Scoring against the answer keys, the shortcuts, the reports |
-| `tests/` | 162 tests (offline) and 3 live tests (`RUN_LIVE=1`) |
+| `tests/` | 165 tests (offline) and 3 live tests (`RUN_LIVE=1`) |
 | `docs/` | The guides and diagrams listed below |
 | `Screenshots_of_the_Agent/` | Screenshots of the app's four tabs, used in this README |
 | `config.yaml` | Every threshold and setting |

@@ -304,4 +304,4 @@ python -m evaluation.run --split practice --offline
 
 The third line runs only the named scenarios. The last line uses stand-ins for the models, to check the harness without an API key; its numbers are not the real results. Reports go to `outputs/eval/`: `<set>_report.md`, `<set>_results.csv`, `<set>_summary.json`, and a trace and brief for every scenario.
 
-These scenario tests are separate from the 162 code tests run with `python -m pytest`. The code tests check that each part works as written; the evaluation checks whether the answers are right.
+These scenario tests are separate from the 165 code tests run with `python -m pytest`. The code tests check that each part works as written; the evaluation checks whether the answers are right.

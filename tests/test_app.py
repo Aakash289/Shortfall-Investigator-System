@@ -74,7 +74,8 @@ def test_app_steps_and_decision(tmp_path, monkeypatch):
     assert ui.decide(last["run_id"], "Approve with a correction", "")["review_note"].startswith("**Please type")
     d = ui.decide(last["run_id"], "Approve", "")
     assert str(tmp_path) in d["files"][0]
-    assert d["brief"].endswith("Approved.") and len(d["files"]) == 2
+    assert d["brief"].endswith("Approved.") and len(d["files"]) == 3
+    assert d["files"][0].endswith(".pdf") and d["files"][1].endswith(".md")      # PDF first, for download
     assert "no longer waiting" in ui.decide(last["run_id"], "Approve", "")["review_note"]
 
 

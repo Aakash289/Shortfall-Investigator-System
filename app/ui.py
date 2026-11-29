@@ -17,6 +17,7 @@ import threading
 import uuid
 from collections import OrderedDict
 from datetime import timedelta
+from pathlib import Path
 
 import gradio as gr
 import pandas as pd
@@ -115,12 +116,18 @@ def pick_scenario(split_label, label):
 
 # ---- investigation -----------------------------------------------------------------
 
+def saved_files(out: dict) -> list[str]:
+    """The saved brief as PDF and Markdown, then the trace: what the download box offers."""
+    pdf = Path(out["brief_path"]).with_suffix(".pdf")
+    return ([str(pdf)] if pdf.exists() else []) + [str(out["brief_path"]), str(out["trace_path"])]
+
+
 def _views(rid: str, inv: Investigation, out: dict, saved: bool) -> dict:
     """Everything the Investigation and Evidence tabs show, from one result."""
     st = inv.state
     choices = views.cause_choices(st)
     first = choices[0][1] if choices else None
-    files = [str(out["brief_path"]), str(out["trace_path"])] if saved else None
+    files = saved_files(out) if saved else None
     return {
         "header": views.brief_header(st),
         "brief": out["brief"].markdown,
@@ -218,7 +225,7 @@ def decide(rid, choice, text) -> dict:
     label = {"approve": "approved", "correct": "approved with your correction",
              "reject": "rejected (marked do not use)"}[answer["decision"]]
     return {"brief": out["brief"].markdown, "footer": views.run_footer(out),
-            "files": [str(out["brief_path"]), str(out["trace_path"])], "review_box": False,
+            "files": saved_files(out), "review_box": False,
             "review_note": f"Saved: the brief is {label}.",
             "speed": views.speed_table(out), "speed_note": views.speed_summary(out),
             "trace": views.jsonable({k: v for k, v in out.items() if k not in ("trace_path", "brief_path")})}
@@ -295,7 +302,7 @@ def build_demo() -> gr.Blocks:
                                                  placeholder="Needed for a correction, optional for a reject")
                             save_btn = gr.Button("Save my decision", variant="primary")
                         review_note = gr.Markdown()
-                        files = gr.File(label="Saved brief and trace", file_count="multiple", interactive=False)
+                        files = gr.File(label="Download: brief (PDF and Markdown) and trace", file_count="multiple", interactive=False)
                 gr.Markdown("### Speed, tokens and cost\nHow long each stage took, and what the model calls used and cost.")
                 speed_note = gr.Markdown()
                 speed = gr.Dataframe(interactive=False, show_label=False, wrap=True, max_height=800)

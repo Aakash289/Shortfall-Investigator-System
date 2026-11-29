@@ -8,7 +8,7 @@ This document goes through every file the system reads or writes, with a few rea
 | The answer keys | `ground_truth/practice.json`, `ground_truth/heldout.json` | `python -m datagen.generate` |
 | The settings | `catalog/causes.yaml`, `config.yaml`, `investigator/prompts/*.md` | Written by hand, kept in git |
 | Saved model answers | `cache/*.json` | Every live model call |
-| One investigation | `outputs/briefs/<well>_<date>.md`, `outputs/traces/<well>_<date>.json` | The app or `python -m investigator investigate` |
+| One investigation | `outputs/briefs/<well>_<date>.md` and `.pdf`, `outputs/traces/<well>_<date>.json` | The app or `python -m investigator investigate` |
 | The evaluation | `outputs/eval/<set>_report.md`, `_results.csv`, `_summary.json` | `python -m evaluation.run` |
 
 ## 1. The databases: 9 tables each
