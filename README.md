@@ -104,7 +104,7 @@ It opens in your browser.
 
    ![Investigation tab: the brief and the review panel](Screenshots_of_the_Agent/2_investigation_brief.png)
 
-   Further down the same tab: the next steps, similar past cases, and the speed, tokens and cost of every stage. This run came from the cache, so it cost nothing.
+   Further down the same tab: the next steps, similar past cases, and the speed, tokens and cost of every stage.
 
    ![Investigation tab: next steps, similar past cases, speed, tokens and cost](Screenshots_of_the_Agent/3_next_steps_speed_and_cost.png)
 
