@@ -96,10 +96,27 @@ python -m app
 
 It opens in your browser.
 
-1. **Morning list:** pick the data set and a production day (01/01/2026 to 06/29/2026), or pick a demo scenario to fill them in. Sort by Lost boe/d or Gap %, and click a well.
-2. **Investigation:** press Investigate. The 12 stages light up as they finish, then the brief appears with its confidence and loss split. With review on, choose Approve, Approve with a correction, or Reject; the brief and trace are then saved and offered as downloads. Speed, tokens and cost per stage are shown underneath.
+1. **Morning list:** pick the data set and a production day (01/01/2026 to 06/29/2026), or pick a demo scenario to fill them in. Sort by Lost boe/d or Gap %, and click a well. Below, scenario SC-P32 on 03/19/2026 with well W-046 selected.
+
+   ![Morning list tab](Screenshots_of_the_Agent/1_morning_list.png)
+
+2. **Investigation:** press Investigate. The 12 stages light up as they finish, then the brief appears with its confidence and loss split. With review on, choose Approve, Approve with a correction, or Reject; the brief and trace are then saved and offered as downloads. Below, W-046: buyer curtailment across the Dry Fork field, High confidence.
+
+   ![Investigation tab: the brief and the review panel](Screenshots_of_the_Agent/2_investigation_brief.png)
+
+   Further down the same tab: the next steps, similar past cases, and the speed, tokens and cost of every stage. This run came from the cache, so it cost nothing.
+
+   ![Investigation tab: next steps, similar past cases, speed, tokens and cost](Screenshots_of_the_Agent/3_next_steps_speed_and_cost.png)
+
 3. **Evidence and trace:** every scored cause, the causes ruled out before scoring, the evidence for any cause, contradictions, the reality check, every model call and the raw trace.
-4. **Evaluation:** the saved evaluation report, held back first.
+
+   ![Evidence and trace tab](Screenshots_of_the_Agent/4_evidence_and_trace.png)
+
+4. **Evaluation:** the saved evaluation report, held back first: the four headline numbers, whether the confidence is honest, the other checks, and every scenario.
+
+   ![Evaluation tab](Screenshots_of_the_Agent/5_evaluation.png)
+
+   ![Evaluation tab: every scenario](Screenshots_of_the_Agent/6_evaluation_every_scenario.png)
 
 **The command line:**
 
@@ -258,6 +275,7 @@ What I would do with another week, and what I chose not to build, is in [`docs/N
 | `evaluation/` | Scoring against the answer keys, the shortcuts, the reports |
 | `tests/` | 162 tests (offline) and 3 live tests (`RUN_LIVE=1`) |
 | `docs/` | The guides and diagrams listed below |
+| `Screenshots_of_the_Agent/` | Screenshots of the app's four tabs, used in this README |
 | `config.yaml` | Every threshold and setting |
 | `data/`, `ground_truth/` | Built by `python -m datagen.generate` |
 | `outputs/`, `cache/` | Saved briefs, traces, evaluation reports and cached model answers |
