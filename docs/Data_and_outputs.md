@@ -299,6 +299,10 @@ After this come the confidence checklist, the next steps, the similar past cases
 
 The same brief, laid out on A4 pages by `investigator/brief_pdf.py` and saved beside the Markdown at the same moment. It has the headline in dark blue, each section title with a thin rule under it, the causes table with a dark header row, indented bullet and numbered lists, a red warning box at the top if the engineer rejected the brief, and "Shortfall Investigator System · Page N of M" at the foot of every page. The app offers it first in the download box.
 
+### The sources pack: `outputs/sources/W-112_20260315_sources.pdf` and `.csv`
+
+Made by the Sources traced tab (`investigator/sources.py`) for every investigation. It holds the well's row, the forecast it was judged against with that day's actual, a table of everything read (table, what, rows read, rows cited), and every record the brief, evidence and contradictions cite, fetched in full from its table with how it was used and a query to check it, then the settings used. The CSV has one row per item (`section, record_id, table, when, what_it_says, used_as, cited_in, query, row_json`). Its last line is the pack fingerprint, which is the same every time the same well and day are run.
+
 ### The trace: `outputs/traces/W-112_20260315.json`
 
 Everything behind the brief: every stage's full output, every model call, the checks, the review, and speed, tokens and cost. A shortened excerpt:

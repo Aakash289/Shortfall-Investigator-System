@@ -35,6 +35,7 @@ cache_old/
 # Briefs and traces from your own investigations stay on your machine.
 outputs/briefs/*
 outputs/traces/*
+outputs/sources/
 !outputs/briefs/.gitkeep
 !outputs/traces/.gitkeep
 # The evaluation reports ARE kept (report, CSV and summary), so reviewers can see the

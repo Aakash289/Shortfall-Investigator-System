@@ -37,7 +37,8 @@ The main idea of the design: **code makes every decision, and the AI models only
 - **Full trace.** Every stage's output, every model call (model, prompt version, tokens, seconds, cost) and every check, saved as JSON next to the brief.
 - **Speed, tokens and cost per stage**, shown in the app and saved in the trace.
 - **Evaluation.** Scores the system against answer keys on 60 planted scenarios, against three simple shortcuts, with a held-back set that was never used for tuning.
-- **Demo app.** A four-tab Gradio screen: Morning list, Investigation, Evidence and trace, and Evaluation.
+- **Sources traced.** For any investigation, where every piece came from: the well's row, the forecast it was judged against, every table it read (with row counts), and every record the brief and evidence cite, in full, with a query to check it. Built with no AI step in a fixed order, so a rerun gives the same pack and the same fingerprint. Downloads as PDF and CSV.
+- **Demo app.** A five-tab Gradio screen: Morning list, Investigation, Evidence and trace, Sources traced, and Evaluation.
 - **Offline mode.** Stand-ins replace the models, so the tests, the app and the evaluation run without an API key.
 
 ## Tools and dependencies
@@ -54,7 +55,7 @@ The main idea of the design: **code makes every decision, and the AI models only
 | Typer | The command line |
 | Gradio | The demo app |
 | fpdf2 | The brief as a PDF |
-| pytest | 166 tests, plus 3 live tests that call the real models |
+| pytest | 170 tests, plus 3 live tests that call the real models |
 
 All versions are in `requirements.txt`.
 
@@ -71,7 +72,7 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env          # then open .env and paste your ANTHROPIC_API_KEY
 python -m datagen.generate           # builds the two databases and answer keys, about 20 seconds
-python -m pytest                     # 166 passed, 3 skipped
+python -m pytest                     # 170 passed, 3 skipped
 ```
 
 **Mac or Linux**
@@ -114,7 +115,19 @@ It opens in your browser.
 
    ![Evidence and trace tab](Screenshots_of_the_Agent/4_evidence_and_trace.png)
 
-4. **Evaluation:** the saved evaluation report, held back first: the four headline numbers, whether the confidence is honest, the other checks, and every scenario.
+4. **Sources traced:** where every piece of the investigation came from: the well, the forecast, every table read, and every cited record in full, with the SQL to check it. Download it as a PDF or CSV. A rerun gives the same pack and fingerprint. Below, the sources for W-046 on the morning of 03/20/2026.
+
+   ![Sources traced tab: the header, fingerprint, downloads, the well and the forecast](Screenshots_of_the_Agent/7_sources_traced_well_and_forecast.png)
+
+   Further down: everything the investigation read, with rows read and rows cited, then every record the brief and evidence cite.
+
+   ![Sources traced tab: everything read, and the cited records](Screenshots_of_the_Agent/8_sources_traced_reads_and_records.png)
+
+   Pick any record to see its full row, where it lives, how it was used, and the SQL to check it yourself.
+
+   ![Sources traced tab: one full record with its query](Screenshots_of_the_Agent/9_sources_traced_full_record.png)
+
+5. **Evaluation:** the saved evaluation report, held back first: the four headline numbers, whether the confidence is honest, the other checks, and every scenario.
 
    ![Evaluation tab](Screenshots_of_the_Agent/5_evaluation.png)
 
@@ -144,7 +157,7 @@ Reports go to `outputs/eval/`: a readable report, one CSV row per scenario, a JS
 
 **Offline mode, with no API key:** set `SHORTFALL_OFFLINE=1` before starting the app (`$env:SHORTFALL_OFFLINE="1"` in PowerShell), or add `--offline` to the evaluation. Keyword stand-ins replace the models, so results differ from the live ones.
 
-**Where the results go:** `outputs/briefs/<well>_<date>.md` (with a PDF copy, `<well>_<date>.pdf`) and `outputs/traces/<well>_<date>.json`. Model answers are cached in `cache/`, so a repeat run is instant, free and identical.
+**Where the results go:** `outputs/briefs/<well>_<date>.md` (with a PDF copy, `<well>_<date>.pdf`), `outputs/traces/<well>_<date>.json`, and the sources pack in `outputs/sources/<well>_<date>_sources.pdf` and `.csv`. Model answers are cached in `cache/`, so a repeat run is instant, free and identical.
 
 ## Design, and why I chose it
 
@@ -275,12 +288,12 @@ What I would do with another week, and what I chose not to build, is in [`docs/N
 | `catalog/` | The 21 causes |
 | `datagen/` | The synthetic data generator |
 | `evaluation/` | Scoring against the answer keys, the shortcuts, the reports |
-| `tests/` | 166 tests (offline) and 3 live tests (`RUN_LIVE=1`) |
+| `tests/` | 170 tests (offline) and 3 live tests (`RUN_LIVE=1`) |
 | `docs/` | The guides and diagrams listed below |
-| `Screenshots_of_the_Agent/` | Screenshots of the app's four tabs, used in this README |
+| `Screenshots_of_the_Agent/` | Screenshots of the app's tabs, used in this README |
 | `config.yaml` | Every threshold and setting |
 | `data/`, `ground_truth/` | Built by `python -m datagen.generate` |
-| `outputs/`, `cache/` | Saved briefs, traces, evaluation reports and cached model answers |
+| `outputs/`, `cache/` | Saved briefs, traces, sources packs, evaluation reports and cached model answers |
 
 ## Documents
 
@@ -288,11 +301,11 @@ All in the `docs/` folder. GitHub draws the Mermaid diagrams as pictures.
 
 | Document | What it explains |
 |---|---|
-| [System explanation](docs/System_explanation.md) | The whole process step by step, following well W-112 through every stage, plus the app's four tabs. **Start here** |
+| [System explanation](docs/System_explanation.md) | The whole process step by step, following well W-112 through every stage, plus the app's five tabs. **Start here** |
 | [Architecture](docs/ARCHITECTURE.md) | The whole process as one top-to-bottom diagram, with each of the 12 stages in its own box (also as `architecture.mmd` and `architecture.png`) |
 | [Project structure](docs/PROJECT_STRUCTURE.md) | The folders and files as a top-to-bottom tree (also as `project_structure.mmd` and `project_structure.png`) |
 | [Project files explanation](docs/Project_files_explanation.md) | Every folder and file: what it does and why it is there |
-| [Data and outputs](docs/Data_and_outputs.md) | Every file the analysis reads or writes, with real example rows: the 9 tables, answer keys, settings, cache, brief, trace and evaluation files |
+| [Data and outputs](docs/Data_and_outputs.md) | Every file the analysis reads or writes, with real example rows: the 9 tables, answer keys, settings, cache, brief, sources pack, trace and evaluation files |
 | [Causes explanation](docs/Causes_explanation.md) | The 21 causes in plain words: which wells, what they look like in the data, the field check, and the pairs that are easy to confuse |
 | [Evaluation explanation](docs/Evaluation_explanation.md) | The test scenarios, the practice and held-back sets, how each answer is scored, every result, the misses, and the Evaluation tab |
 | [Glossary](docs/Glossary.md) | One-line meanings for the oilfield, production, system, evaluation and tool terms |

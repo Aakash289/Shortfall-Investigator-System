@@ -12,7 +12,7 @@ This is a guide to understanding the Shortfall Investigator System from start to
 6. The three branches
 7. Where the AI models are used, and how they are kept honest
 8. What comes out: the brief and the trace
-9. The app and its four tabs
+9. The app and its five tabs
 10. The evaluation: how we know it is right
 11. Words to know
 12. The whole system in one minute
@@ -281,7 +281,7 @@ The stages run as a LangGraph graph (`investigator/graph.py`), so the path can b
 
 **The trace**, saved in `outputs/traces/W-112_20260315.json`: every stage's full output, every model call (model, prompt version, cached or not, tokens, seconds), the validation, the review decision, and speed, tokens and cost per stage. Anyone can follow exactly how the answer was reached.
 
-## 9. The app and its four tabs
+## 9. The app and its five tabs
 
 Start it with `python -m app`. It opens in the browser, with the title "Shortfall Investigator System" at the top.
 
@@ -333,7 +333,23 @@ Start it with `python -m app`. It opens in the browser, with the title "Shortfal
 | Model calls | Every call: model, prompt and version, cached or not, tokens, seconds and cost |
 | Raw trace | Every stage's full output, folded away |
 
-### Tab 4: Evaluation
+### Tab 4: Sources traced
+
+**What it is for:** tracing every piece of the investigation back to where it came from. It follows whichever run is open on the Investigation tab, and calls no model.
+
+| Part of the screen | What it does |
+|---|---|
+| Header | The well and morning, and the pack fingerprint: a hash of the pack's content, the same every time the same well and day are run |
+| Download source records (PDF), Download as CSV | The whole pack as a file, saved in `outputs/sources/` |
+| 1 · The well | The well's row from the `wells` table |
+| 2 · The forecast it was judged against | The latest forecast made on or before the production day, next to the actual for that day |
+| 3 · Everything the investigation read | Each table and settings file, what was read (wells, days, battery), rows read and how many are cited |
+| 4 · Records the brief and evidence cite | Every cited record: its table, when, how it was used (for or against a cause, a contradiction, a similar past case) and what it says |
+| Show the full record | Pick a record to see its full row, where it lives, the brief sections that cite it, and the SQL to check it yourself |
+
+How it stays the same on a rerun: it is built by `investigator/sources.py` only from the investigation's results and the database, leaves out times and token counts, and sorts everything by table and record ID.
+
+### Tab 5: Evaluation
 
 **What it is for:** showing how often the system is right. It reads the saved report and calls no model.
 

@@ -1,8 +1,10 @@
-"""The demo screen: four tabs on top of the same investigator the command line uses.
+"""The demo screen: five tabs on top of the same investigator the command line uses.
 
   Morning list         pick a production day (or a demo scenario), see the short wells, pick one
   Investigation        watch the 12 stages run, read the brief, approve, correct or reject it
   Evidence and trace   every cause's score and evidence, contradictions, model calls, the raw trace
+  Sources traced       where every piece came from: the well, the forecast, the tables read, the
+                       cited records in full; download as PDF or CSV (investigator/sources.py)
   Evaluation           the saved evaluation report: headline numbers, confidence check, every scenario
 
 Run it from the project folder with:  python -m app
@@ -24,6 +26,7 @@ import pandas as pd
 
 from app import data, views
 from investigator.config import load_config
+from investigator import sources
 from investigator.graph import STAGE_OF, Investigation
 
 CSS = """
@@ -37,6 +40,7 @@ AUTHOR = "Aakash Shambhual Bhanushali"
 
 RUNS: "OrderedDict[str, Investigation]" = OrderedDict()   # investigations kept in memory, newest last
 MAX_RUNS = 20
+PACKS: dict[str, dict] = {}                                # sources traced, by run id
 
 EMPTY_TABLE = pd.DataFrame(columns=["Label", "Well", "Name", "Battery", "Forecast boe/d", "Actual boe/d",
                                     "Lost boe/d", "Gap %"])
@@ -46,7 +50,8 @@ def _keep(inv: Investigation) -> str:
     rid = uuid.uuid4().hex[:12]
     RUNS[rid] = inv
     while len(RUNS) > MAX_RUNS:
-        RUNS.popitem(last=False)
+        old, _ = RUNS.popitem(last=False)
+        PACKS.pop(old, None)
     return rid
 
 
@@ -146,6 +151,23 @@ def _views(rid: str, inv: Investigation, out: dict, saved: bool) -> dict:
     }
 
 
+def _sources(rid: str, out: dict) -> dict:
+    """The Sources traced tab for one result: build the pack, save its PDF and CSV, fill the tab.
+    A failure here never stops the investigation; the tab says what went wrong."""
+    try:
+        pack = sources.build_pack(*sources.stages_from(out))
+        pdf, csv_path = sources.write_pack(pack)
+    except Exception as e:
+        return {"src_head": views.src_header(None, str(e))}
+    PACKS[rid] = pack
+    first = views.src_choices(pack)[:1]
+    return {"src_head": views.src_header(pack), "src_pdf": str(pdf), "src_csv": str(csv_path),
+            "src_well": views.src_well(pack), "src_fc": views.src_forecast(pack), "src_read": views.src_read(pack),
+            "src_cited": views.src_cited(pack),
+            "src_pick": gr.update(choices=views.src_choices(pack), value=first[0] if first else None),
+            "src_detail": views.src_detail(pack, first[0] if first else None)}
+
+
 def investigation_steps(meta_v, well_v, wider_v, wait_v):
     """Run one investigation and yield screen updates as plain dicts (keys are screen parts).
     Runs the stages in a thread so the stage strip can move while it works."""
@@ -197,6 +219,7 @@ def investigation_steps(meta_v, well_v, wider_v, wait_v):
     rid = _keep(inv)
     out = inv.result(save=not inv.paused)
     upd = _views(rid, inv, out, saved=not inv.paused)
+    upd.update(_sources(rid, out))
     upd.update({"run_id": rid,
                 "strip": views.stage_strip(set(range(1, 13)), None, "All 12 stages done" +
                                            (", including a second look." if inv.state.get("first_pass") else ".")),
@@ -224,7 +247,7 @@ def decide(rid, choice, text) -> dict:
     out = inv.result(save=True)
     label = {"approve": "approved", "correct": "approved with your correction",
              "reject": "rejected (marked do not use)"}[answer["decision"]]
-    return {"brief": out["brief"].markdown, "footer": views.run_footer(out),
+    return {**_sources(rid, out), "brief": out["brief"].markdown, "footer": views.run_footer(out),
             "files": saved_files(out), "review_box": False,
             "review_note": f"Saved: the brief is {label}.",
             "speed": views.speed_table(out), "speed_note": views.speed_summary(out),
@@ -332,6 +355,25 @@ def build_demo() -> gr.Blocks:
                 with gr.Accordion("Raw trace (every stage's output)", open=False):
                     trace = gr.JSON()
 
+            # ---------------- Sources traced ----------------
+            with gr.Tab("Sources traced", id="sources"):
+                src_head = gr.HTML(views.src_header(None))
+                with gr.Row():
+                    src_pdf = gr.DownloadButton("Download source records (PDF)", value=None, variant="primary")
+                    src_csv = gr.DownloadButton("Download as CSV", value=None, variant="secondary")
+                with gr.Row(equal_height=False):
+                    src_well = gr.Dataframe(interactive=False, label="1 \u00b7 The well", wrap=True)
+                    src_fc = gr.Dataframe(interactive=False, label="2 \u00b7 The forecast it was judged against",
+                                          wrap=True)
+                src_read = gr.Dataframe(interactive=False, label="3 \u00b7 Everything the investigation read", wrap=True)
+                with gr.Row(equal_height=False):
+                    with gr.Column(scale=3):
+                        src_cited = gr.Dataframe(interactive=False, wrap=True, max_height=720,
+                                                 label="4 \u00b7 Records the brief and evidence cite")
+                    with gr.Column(scale=2, min_width=320):
+                        src_pick = gr.Dropdown([], label="Show the full record")
+                        src_detail = gr.Markdown()
+
             # ---------------- Evaluation ----------------
             with gr.Tab("Evaluation", id="eval"):
                 with gr.Row():
@@ -350,8 +392,9 @@ def build_demo() -> gr.Blocks:
                 gr.Markdown("### Every scenario\nAnswer key next to what the system found.")
                 ev_rows = gr.Dataframe(interactive=False, show_label=False, wrap=True)
 
+        src_comps = [src_head, src_pdf, src_csv, src_well, src_fc, src_read, src_cited, src_pick, src_detail]
         inv_outputs = [tabs, status, strip, header, brief, footer, review_box, review_note, files, run_id,
-                       scores, ruled, cause, evidence, contra, reality, calls, trace, speed, speed_note]
+                       scores, ruled, cause, evidence, contra, reality, calls, trace, speed, speed_note] + src_comps
 
         # ---- events: morning list ----
         split.change(scenario_choices, split, [scen, rng]).then(
@@ -372,7 +415,9 @@ def build_demo() -> gr.Blocks:
                  "footer": footer, "review_box": review_box, "review_note": review_note, "files": files,
                  "run_id": run_id, "scores": scores, "ruled": ruled, "cause": cause, "evidence": evidence,
                  "contra": contra, "reality": reality, "calls": calls, "trace": trace,
-                 "speed": speed, "speed_note": speed_note}
+                 "speed": speed, "speed_note": speed_note, "src_head": src_head, "src_pdf": src_pdf,
+                 "src_csv": src_csv, "src_well": src_well, "src_fc": src_fc, "src_read": src_read,
+                 "src_cited": src_cited, "src_pick": src_pick, "src_detail": src_detail}
 
         def as_components(d: dict) -> dict:
             return {comps[k]: (gr.Tabs(selected=v) if k == "tab" else
@@ -388,7 +433,7 @@ def build_demo() -> gr.Blocks:
             return as_components(decide(rid, choice, text))
 
         save_btn.click(save_decision, [run_id, decision, comment],
-                       [brief, footer, files, review_box, review_note, trace, speed, speed_note])
+                       [brief, footer, files, review_box, review_note, trace, speed, speed_note] + src_comps)
 
         def show_evidence(rid, cause_id):
             inv = RUNS.get(rid)
@@ -397,6 +442,7 @@ def build_demo() -> gr.Blocks:
             return views.evidence_table(inv.state, cause_id)
 
         cause.change(show_evidence, [run_id, cause], evidence)
+        src_pick.change(lambda rid, rec: views.src_detail(PACKS.get(rid), rec), [run_id, src_pick], src_detail)
 
         # ---- events: evaluation ----
         def load_eval(split_label):

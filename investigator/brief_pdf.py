@@ -101,13 +101,14 @@ def _widths(pdf: BriefPDF, head: list[str], body: list[list[str]], pad: float) -
     return [need[i] + (spare * weight[i] / sum(weight.values()) if i in weight else 0) for i in range(n)]
 
 
-def _table(pdf: BriefPDF, rows: list[list[str]]) -> None:
-    """A table with a dark header row and shaded body rows."""
+def _table(pdf: BriefPDF, rows: list[list[str]], shares: list[float] | None = None) -> None:
+    """A table with a dark header row and shaded body rows. `shares` fixes each column's
+    share of the page width; without it the widths follow the content."""
     head, body = rows[0], rows[1:]
     n = len(head)
     body = [r + [""] * (n - len(r)) if len(r) < n else r[:n] for r in body]
     pad = 1.6
-    widths = _widths(pdf, head, body, pad)
+    widths = [pdf.epw * x / sum(shares) for x in shares] if shares else _widths(pdf, head, body, pad)
     pdf.set_font("Helvetica", size=8.5)
     pdf.set_text_color(*BODY)
     pdf.set_draw_color(*RULE)

@@ -339,3 +339,68 @@ def eval_caption(ev: dict) -> str:
     kind = "Live run" if ev["mode"] == "live" else "Offline run with stand-ins for the models"
     return (f"{kind}, saved {ev['saved']:%d %b %Y %H:%M}. {s['scenarios']} scenarios, {s['calls']} model calls, "
             f"{s['tokens']:,} tokens.")
+
+
+# ---- sources traced ----------------------------------------------------------------
+
+def src_header(pack: dict | None, error: str = "") -> str:
+    if error:
+        return f'<div style="padding:8px 0"><b>Could not trace the sources:</b> {esc(error)}</div>'
+    if not pack:
+        return ('<div style="padding:8px 0;color:#4B5563">Run an investigation on the Morning list. '
+                'This tab then shows where every piece of it came from.</div>')
+    return (f'<div style="padding:4px 0 8px">'
+            f'<div style="font-size:20px;font-weight:700">Sources traced for {esc(pack["well_id"])} · '
+            f'{esc(pack["well_name"])} · morning of {esc(pack["as_of"])}</div>'
+            '<div style="font-size:14px;margin-top:6px;color:#4B5563">For the investigation open on the Investigation '
+            'tab: where every piece of it came from, the well, the forecast, every table that was read, and every '
+            'record the brief and evidence cite, exactly as stored.</div>'
+            '<div style="font-size:13px;margin-top:8px"><b>Same run, same pack.</b> Built only from the '
+            'investigation’s results and the database, with no AI step, in a fixed order (table, then record ID). '
+            f'Pack fingerprint <code>{esc(pack["pack_hash"])}</code></div></div>')
+
+
+def src_well(pack: dict) -> pd.DataFrame:
+    row = pack["well"]["row"] or {}
+    return pd.DataFrame([{"Column": k, "Value": v} for k, v in row.items()])
+
+
+def src_forecast(pack: dict) -> pd.DataFrame:
+    f = pack["forecast"]
+    rows = [{"Column": k, "Value": v} for k, v in (f["row"] or {}).items()]
+    a = f.get("actual")
+    if a:
+        rows += [{"Column": f"actual oil ({f['actual_id']})", "Value": a["oil_bbl"]},
+                 {"Column": f"actual gas ({f['actual_id']})", "Value": a["gas_mcf"]}]
+    return pd.DataFrame(rows)
+
+
+def src_read(pack: dict) -> pd.DataFrame:
+    return pd.DataFrame([{"Table or file": r["table"], "What was read": r["what"], "Rows read": str(r["rows"]),
+                          "Cited": str(r["cited"])} for r in pack["read"]])
+
+
+def src_cited(pack: dict) -> pd.DataFrame:
+    return pd.DataFrame([{"Record ID": c["record_id"], "Table": c["table"], "When": c["when"],
+                          "Used as": "; ".join(c["used_as"]), "What it says": c["says"]} for c in pack["cited"]])
+
+
+def src_choices(pack: dict) -> list[str]:
+    return [c["record_id"] for c in pack["cited"]]
+
+
+def src_detail(pack: dict | None, record_id: str | None) -> str:
+    if not pack or not record_id:
+        return ""
+    c = next((x for x in pack["cited"] if x["record_id"] == record_id), None)
+    if c is None:
+        return ""
+    lines = [f"### {c['record_id']}", "", "| Column | Value |", "|---|---|"]
+    lines += [f"| {k} | {str(v).replace('|', '/')} |" for k, v in c["row"].items()] or ["| (not found) | |"]
+    lines += ["", f"**Where it lives:** `{pack['database']}` → table `{c['table']}`",
+              "", "**Used as:** " + "; ".join(c["used_as"])]
+    if c["cited_in"]:
+        lines += ["", "**Cited in the brief:** " + " · ".join(c["cited_in"])]
+    if c["query"]:
+        lines += ["", "**Check it yourself:**", "", f"```sql\n{c['query']}\n```"]
+    return "\n".join(lines)

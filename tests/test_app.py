@@ -68,8 +68,13 @@ def test_app_steps_and_decision(tmp_path, monkeypatch):
     import investigator.graph as g
     real = g.save_trace
     monkeypatch.setattr(g, "save_trace", lambda st, info, md: real(st, info, md, tmp_path))   # keep real outputs safe
+    from investigator import sources
+    monkeypatch.setattr(sources, "OUT_DIR", tmp_path / "sources")
     steps = list(ui.investigation_steps({"split": "practice", "day": DAY.isoformat()}, "w-112", True, True))
     last = steps[-1]
+    assert last["src_pdf"].endswith("W-112_20260315_sources.pdf") and str(tmp_path) in last["src_csv"]
+    assert "Sources traced for W-112" in last["src_head"] and len(last["src_cited"]) > 0
+    assert "SELECT * FROM" in ui.views.src_detail(ui.PACKS[last["run_id"]], last["src_cited"].iloc[0]["Record ID"])
     assert last["review_box"] is True and last["files"] is None          # nothing saved before the review
     assert ui.decide(last["run_id"], "Approve with a correction", "")["review_note"].startswith("**Please type")
     d = ui.decide(last["run_id"], "Approve", "")
